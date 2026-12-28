@@ -2,7 +2,7 @@
 name: iPhone
 on: workflow_dispatch
 permissions:
-  contents: read
+  contents: write # pour la branche « sortie »
 concurrency:
   group: iphone
   cancel-in-progress: true
@@ -34,15 +34,23 @@ jobs:
           plutil -replace CFBundleLocalizations -json '["fr"]' "$plist"
           plutil -replace ITSAppUsesNonExemptEncryption -bool false "$plist"
       - name: App de test pour le simulateur
-        run: npx tauri ios build --debug --target aarch64-sim --no-sign --ci
+        # Signée « pour ce Mac » : sans signature, iOS refuse le Trousseau. Le faux portail est en http, sur ce Mac.
+        run: |
+          plist=$(ls src-tauri/gen/apple/*_iOS/Info.plist)
+          plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true}' "$plist"
+          npx tauri ios build --debug --target aarch64-sim --ci
+          plutil -remove NSAppTransportSecurity "$plist"
       - name: Essai dans le simulateur
         run: |
           app=$(find src-tauri/gen/apple/build -name "*.app" -path "*sim*" | head -1)
           test -n "$app" || { find src-tauri/gen/apple/build -maxdepth 4; exit 1; }
-          cp -R "$app" "essai.app"
-          # Le faux portail est en http, sur ce Mac.
-          plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true}' essai.app/Info.plist
-          codesign --force --sign - essai.app
+          cp -R "$app" essai.app
+          exe=essai.app/$(plutil -extract CFBundleExecutable raw essai.app/Info.plist)
+          if otool -l "$exe" | grep -q __entitlements; then echo "Droits : posés par Xcode"; else
+            echo '{"application-identifier":"ESSAI00000.ma.paie.app","keychain-access-groups":["ESSAI00000.ma.paie.app"]}' > droits.json
+            plutil -convert xml1 -o droits.plist droits.json
+            codesign --force --sign - --entitlements droits.plist essai.app; echo "Droits : posés ici"
+          fi
           node tests/ios/simulateur.mjs essai.app
       - name: App pour l'iPhone
         run: |
@@ -53,11 +61,11 @@ jobs:
           cp -R "$app" sortie/Payload/
           version=$(node -p "require('./package.json').version")
           (cd sortie && zip -qry "Ma-Paie_${version}.ipa" Payload && rm -r Payload && ls -la)
-      - uses: actions/upload-artifact@v4
+      - name: Résultat dans la branche « sortie »
         if: always()
-        with:
-          name: iphone
-          path: |
-            sortie/*.ipa
-            captures/*.png
-          retention-days: 7
+        run: |
+          mkdir -p envoi && cp sortie/*.ipa captures/*.png envoi/ 2>/dev/null || true
+          cd envoi && git init -q -b sortie && git config user.name "Ma Paie" && git config user.email "ma-paie@users.noreply.github.com"
+          echo "${{ github.run_id }} ${{ job.status }}" > resultat.txt
+          git add -A && git commit -qm "Construction ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sortie
