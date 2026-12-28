@@ -112,16 +112,19 @@
 .phone .field select { padding-right: 34px; text-overflow: ellipsis; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 18' fill='none' stroke='%238a8a8e' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 6.5L6 3l3.5 3.5M2.5 11.5L6 15l3.5-3.5'/%3E%3C/svg%3E"); background-size: 11px; background-repeat: no-repeat; background-position: right 14px center; }
 .phone .btn { min-height: 44px; padding: 0 18px; border: 0; border-radius: 22px; background: var(--glassy); box-shadow: var(--float); font-weight: 600; }
 .phone .btn.small, .phone .field .btn { min-height: 40px; padding: 0 16px; font-size: 15px; }
-.phone .btn.primary { background: linear-gradient(color-mix(in oklab, var(--red), white 10%), var(--red)); color: #fff; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35), inset 0 0 0 .5px rgb(255 255 255 / .2), 0 6px 18px color-mix(in srgb, var(--red) 30%, transparent); }
+.phone .btn.primary, .phone .btn.primary:hover:not(:disabled) { background: #c8102e; color: #fff; box-shadow: none; } /* le rouge du logo, uni, en clair comme en sombre */
 .phone .link { padding-block: 10px; font-size: 15px; font-weight: 500; color: var(--red); text-decoration: none; }
 .phone .eye { position: absolute; top: -8px; right: -8px; width: 40px; height: 40px; border-radius: 50%; background: var(--tint); }
 .phone .eye svg { width: 21px; height: 21px; }
-.phone :is(.btn, #refresh, .months, .icon) { transition: scale .5s var(--spring), background .15s, opacity .15s; }
-.phone :is(.btn, #refresh, .eye):active { scale: 1.09; } .phone .months:active { scale: 1.025; }
-.phone .welcome { margin-top: 5vh; }
+/* Dès qu'une valeur change : un vrai bouton, qui ne décale pas les champs en apparaissant. */
+.phone #reset-month { min-height: 40px; margin-block: -4px; padding: 0 18px; border-radius: 20px; background: var(--glassy); box-shadow: var(--float); font-weight: 600; white-space: nowrap; }
+@media (max-width: 360px) { .phone .head:has(#reset-month) { gap: 6px; } .phone #reset-month { padding: 0 12px; font-size: 14px; } }
+.phone :is(.btn, #refresh, .months, .icon, #reset-month) { transition: scale .5s var(--spring), background .15s, opacity .15s; }
+.phone :is(.btn, #refresh, .eye, #reset-month):active { scale: 1.09; } .phone .months:active { scale: 1.025; }
+.phone .welcome { margin-top: 5vh; } .phone :is(.welcome, .stack) { grid-template-columns: minmax(0, 1fr); } /* le bouton n'élargit pas la page d'un petit iPhone */
 .phone .welcome h2 { font-size: 32px; letter-spacing: -.02em; }
 .phone .stack label { font-size: 15px; } .phone .stack input { min-height: 50px; padding: 0 18px; border-radius: 25px; background: var(--card); }
-.phone .welcome .btn { min-height: 50px; border-radius: 25px; font-size: 17px; }
+.phone .welcome .btn { min-height: 50px; padding: 6px 14px; border-radius: 25px; font-size: 17px; line-height: 1.2; white-space: normal; text-wrap: balance; }
 
 /* Années des jours fériés : trois boutons simples, sans glissement. */
 .phone .seg { border-radius: 99px; }

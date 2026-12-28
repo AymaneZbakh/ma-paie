@@ -29,6 +29,7 @@ function start(device) {
 start(phone);
 
 const now = new Date(), web = await fakePortal(makeRoster(now.getUTCFullYear(), now.getUTCMonth() + 1)), { st } = web;
+web.env.MA_PAIE_SANS_FACE_ID = "1"; // sauf à l'étape 7
 const launch = (script = "") => {
   try { simctl(["terminate", "booted", ID]); } catch { /* pas ouverte */ }
   const env = { ...web.env, MA_PAIE_SCRIPT: script };
@@ -80,11 +81,12 @@ try {
   launch(`document.documentElement.style.setProperty("--safe-top", "0px"); ` + when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.documentElement.style.removeProperty("--safe-top"), 1500);`));
   await wait(6000); shot("11-encoche");
 
-  // 7. Montants masqués, puis demande de Face ID. Personne ne peut y répondre ici : ils doivent rester masqués.
+  // 7. Montants laissés visibles : Face ID est demandé à l'ouverture, puis le simulateur répond « visage reconnu ». Ensuite, l'œil masque.
   simctl(["spawn", "booted", "notifyutil", "-s", "com.apple.BiometricKit.enrollmentChanged", "1"]);
   simctl(["spawn", "booted", "notifyutil", "-p", "com.apple.BiometricKit.enrollmentChanged"]);
-  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.querySelector("#eye").click(), 2000); setTimeout(() => document.querySelector("#eye").click(), 8000);`));
-  await wait(6000); shot("12-masque"); await wait(6000); shot("13-face-id");
+  delete web.env.MA_PAIE_SANS_FACE_ID; launch(); await wait(7000); shot("12-face-id-ouverture"); // demandé tout seul
+  simctl(["spawn", "booted", "notifyutil", "-p", "com.apple.BiometricKit_Sim.pearl.match"]); await wait(4000); shot("13-face-id-reconnu");
+  web.env.MA_PAIE_SANS_FACE_ID = "1"; launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.querySelector("#eye").click(), 2500);`)); await wait(6000); shot("15-masque");
   assert.equal(JSON.parse(readFileSync(file("reglages.json"))).hidden, true);
 
   // 8. Montants à mi-chemin des points : l'animation est arrêtée en route pour la photo.

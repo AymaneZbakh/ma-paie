@@ -12,7 +12,9 @@ const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = (n) => fmt.format(n);
-const amount = (n) => (view.settings.hidden ? DOTS : money(n)); // montants masqués par l'œil de l'iPhone
+let locked = false; // iPhone : montants affichés d'habitude, mais Face ID pas encore passé
+const masked = () => view.settings.hidden || locked;
+const amount = (n) => (masked() ? DOTS : money(n));
 const STALE = 60 * 60 * 1000;
 
 let view, current = null, manual = false, signin = false, busy = false, lastTry = 0;
@@ -85,7 +87,7 @@ function renderCounters(keep) {
 
 let shownNet = 0, goal = null, frame = 0, settle = 0;
 function animateNet(target) {
-  if (view.settings.hidden) {
+  if (masked()) {
     cancelAnimationFrame(frame); clearTimeout(settle);
     goal = shownNet = null;
     if (!$("net-int").firstElementChild) $("net-int").innerHTML = DOTS; $("net-dec").textContent = " MAD";
@@ -116,19 +118,19 @@ function animateNet(target) {
 
 function renderPay() {
   const m = month(), r = m.pay, c = m.value;
-  $("eye").setAttribute("aria-pressed", view.settings.hidden);
-  $("eye").setAttribute("aria-label", view.settings.hidden ? "Afficher les montants" : "Masquer les montants");
-  $("net").classList.toggle("masked", view.settings.hidden);
+  $("eye").setAttribute("aria-pressed", masked());
+  $("eye").setAttribute("aria-label", masked() ? "Afficher les montants" : "Masquer les montants");
+  $("net").classList.toggle("masked", masked());
   $("net-label").textContent = `Net à percevoir, ${m.label.toLowerCase()}`;
   animateNet(r.net);
 
   const share = (n) => (r.brut > 0 ? (Math.max(n, 0) / r.brut) * 100 : 0);
   const parts = [["net", "Net", r.net], ["ir", "Impôt (IR)", r.ir], ["cot", "Cotisations", r.cotisations]];
   // Masquée, la barre ne dit plus rien des proportions.
-  draw("bar", view.settings.hidden ? '<i class="veiled"></i>' : parts.map(([k, name, n]) => `<i class="${k}" style="flex-grow:${share(n).toFixed(3)}" title="${name} : ${money(n)} MAD"></i>`).join(""));
-  $("bar").setAttribute("aria-label", view.settings.hidden ? "Répartition masquée" : "Répartition du brut : " + parts.map(([, name, n]) => `${name} ${share(n).toFixed(0)} %`).join(", "));
+  draw("bar", masked() ? '<i class="veiled"></i>' : parts.map(([k, name, n]) => `<i class="${k}" style="flex-grow:${share(n).toFixed(3)}" title="${name} : ${money(n)} MAD"></i>`).join(""));
+  $("bar").setAttribute("aria-label", masked() ? "Répartition masquée" : "Répartition du brut : " + parts.map(([, name, n]) => `${name} ${share(n).toFixed(0)} %`).join(", "));
   draw("legend", [["brut", "Brut", r.brut], ...parts.slice(1)].map(([k, name, n]) =>
-    `<div><dt class="${k}">${name}</dt><dd><span>${amount(n)}${k === "brut" || view.settings.hidden ? "" : `<small>${share(n).toFixed(1).replace(".", ",")} %</small>`}</span></dd></div>`).join(""));
+    `<div><dt class="${k}">${name}</dt><dd><span>${amount(n)}${k === "brut" || masked() ? "" : `<small>${share(n).toFixed(1).replace(".", ",")} %</small>`}</span></dd></div>`).join(""));
 
   const over = Math.max(c.blockMin - 2400, 0);
   const line = (label, n, note = "", cls = "") => `<tr class="${cls}"><th scope="row">${label}${note && `<small>${note}</small>`}</th><td><span>${amount(n)}</span></td></tr>`;
@@ -166,16 +168,23 @@ function renderPlan() {
 }
 
 /** Masquer est immédiat ; réafficher demande Face ID. */
-async function toggleEye() {
-  if (view.settings.hidden) {
-    $("eye").disabled = true;
-    const ok = await invoke("unlock").catch(() => false);
-    $("eye").disabled = false;
-    if (!ok) return refuse();
-  }
-  const hidden = !view.settings.hidden;
-  veil(hidden, () => { save({ hidden }, render); renderPay(); });
+const toggleEye = () => (masked() ? reveal() : veil(true, () => { save({ hidden: true }, render); renderPay(); }));
+
+let asking = false, left = false; // `left` : l'app a été quittée pendant la demande, qu'iOS a donc annulée
+async function reveal() {
+  if (asking) return;
+  asking = $("eye").disabled = true; left = false;
+  const ok = await invoke("unlock").catch(() => false);
+  asking = $("eye").disabled = false;
+  if (left) { if (locked && !document.hidden) reveal(); return; }
+  if (!ok) return refuse();
+  const show = () => { locked = false; if (view.settings.hidden) save({ hidden: false }, render); renderPay(); };
+  if (tab === "paie") veil(false, show); else show();
 }
+
+/** Montants laissés visibles : Face ID est demandé à l'ouverture, et à chaque retour dans l'app. */
+function lock() { left = true; locked = !view.settings.hidden && !$("app").hidden; if (locked) renderPay(); }
+const unlockOnReturn = () => { if (locked && !document.hidden) reveal(); };
 
 const rel = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
 function ago(at) {
@@ -233,7 +242,8 @@ function report(reason, detail) {
 
 /* ---------- Synchronisation et import ---------- */
 
-async function sync(interactive) {
+/** `interactive` : demandée par un appui. `keep` : garder tout de même les corrections (nouvelle connexion). */
+async function sync(interactive, keep = !interactive) {
   if (busy) return;
   if (!view.account) return report("no-credentials");
   if (view.account.rejected) return report("bad-credentials");
@@ -244,10 +254,17 @@ async function sync(interactive) {
   busy = false;
   if (result) adopt(result.view);
   render();
-  if (mine !== session) return view.account ? sync(true) : undefined;
+  if (mine !== session) return view.account ? sync(true, true) : undefined;
   if (!result?.ok) return report(result?.reason, result?.detail);
+  if (!keep) resetEntries();
   if (interactive) showDone(true);
   if (result.newCrew) banner("Nouveau compte : l'ancienneté et les corrections du précédent ont été effacées. Vérifiez votre profil.", "Réglages", () => openSettings());
+}
+
+/** Après un appui sur Actualiser, les mois venus du portail reprennent les valeurs du roster. */
+function resetEntries() {
+  const all = Object.entries(view.settings.months), kept = all.filter(([key]) => view.months.find((m) => m.key === key)?.source !== "portal");
+  if (kept.length < all.length) save({ months: Object.fromEntries(kept) }, render);
 }
 
 async function importFile(file) {
@@ -410,7 +427,7 @@ async function saveAccount(username, password) {
   session++; signin = false;
   banner(); render();
   $("scroll").scrollTop = 0; // la page d'accueil a pu défiler sur un petit écran
-  sync(true);
+  sync(true, true);
 }
 
 async function signOut() {
@@ -486,7 +503,9 @@ on("fer-list", "change", (e) => correct(e.target.dataset.holiday, e.target.value
 if (phone) {
   $("w-kept").textContent = "protégés par le Trousseau de cet iPhone";
   $("eye").hidden = false;
+  $("reset-month").textContent = "Restaurer";
   on("eye", "click", toggleEye);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) lock(); else unlockOnReturn(); });
 } else windowButtons();
 
 function windowButtons() {
@@ -512,6 +531,7 @@ document.addEventListener("visibilitychange", () => { if (!document.hidden) come
 
 const measureBar = glass(document.querySelector(".bar-top"));
 adopt(await invoke("load"));
+locked = phone && !view.settings.hidden && Boolean(view.account || hasRoster()); // avant le premier affichage : rien ne doit apparaître
 render();
-if (phone) followNotch(measureBar);
+if (phone) { followNotch(measureBar); unlockOnReturn(); }
 if (view.account) sync(false);

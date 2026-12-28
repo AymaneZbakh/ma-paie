@@ -21,6 +21,9 @@ fn ask() -> Receiver<bool> {
 }
 
 pub async fn unlock() -> bool {
+    if crate::app::dev("MA_PAIE_SANS_FACE_ID").is_some() {
+        return true; // réservé aux tests en simulateur, où personne ne peut répondre
+    }
     let mut answer = ask();
     answer.recv().await.unwrap_or(false)
 }
