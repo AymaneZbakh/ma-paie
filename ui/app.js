@@ -230,7 +230,7 @@ function report(reason, detail) {
 
 async function sync(interactive) {
   if (busy) return;
-  const fail = (reason, detail) => { if (interactive) say("Échec"); report(reason, detail); };
+  const fail = (reason, detail) => { if (interactive && reason !== "needs-user") say("Échec"); report(reason, detail); };
   if (!view.account) return fail("no-credentials");
   if (view.account.rejected) return fail("bad-credentials");
   const mine = session;

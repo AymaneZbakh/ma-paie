@@ -40,7 +40,8 @@ try {
   launch(when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`));
   // Une image vide pèse environ 75 ko : on attend que l'accueil soit dessiné.
   const start = Date.now(), drawn = () => { shot("1-connexion"); return statSync(join(OUT, "1-connexion.png")).size > 110000; };
-  await until(drawn, "écran d'accueil", 30000); console.log(`Accueil affiché en ${((Date.now() - start) / 1000).toFixed(1)} s`);
+  await until(drawn, "écran d'accueil", 30000); await wait(3500); drawn(); // une notification d'iOS peut passer devant
+  console.log(`Accueil affiché en ${((Date.now() - start) / 1000).toFixed(1)} s`);
   await until(() => syncedAt() > 0, "premier roster"); await wait(1500); shot("2-paie");
   assert.deepEqual(st.attempts, [["pilote@exemple.test", PASS]]);
   assert.ok(!readFileSync(file("compte.json"), "utf8").includes("pilote")); // rien de lisible dans le fichier
@@ -54,7 +55,7 @@ try {
   // 3. RAM demande un code : sa page s'ouvre dans l'app, puis l'interface revient avec le roster.
   last = syncedAt(); st.sessions.clear(); st.mode = "code"; st.auto = 5000;
   launch(when(`!document.querySelector("#banner").hidden && !document.querySelector("#banner-action").hidden`, `document.querySelector("#banner-action").click();`));
-  await until(() => st.attempts.length >= 5, "page de RAM"); shot("4-code");
+  await until(() => st.attempts.length >= 5, "page de RAM"); await wait(1500); shot("4-code");
   await until(() => syncedAt() > last, "roster après le code"); await wait(1500); shot("5-retour");
 
   // 4. Les quatre onglets, page défilée comprise, puis le mode sombre.
