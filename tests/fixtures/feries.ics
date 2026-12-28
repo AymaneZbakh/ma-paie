@@ -1,0 +1,521 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260501
+DESCRIPTION:Jour férié
+SUMMARY:La fête du Travail
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20281118
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270111
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire du manifeste de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280730
+DESCRIPTION:Jour férié
+SUMMARY:Fête du trône
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280820
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la révolution du Roi et du peuple
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280821
+DESCRIPTION:Jour férié
+SUMMARY:Fête de la jeunesse
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290501
+DESCRIPTION:Jour férié
+SUMMARY:La fête du Travail
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290821
+DESCRIPTION:Jour férié
+SUMMARY:Fête de la jeunesse
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20291118
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250501
+DESCRIPTION:Jour férié
+SUMMARY:La fête du Travail
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250730
+DESCRIPTION:Jour férié
+SUMMARY:Fête du trône
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250821
+DESCRIPTION:Jour férié
+SUMMARY:Fête de la jeunesse
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260111
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire du manifeste de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260821
+DESCRIPTION:Jour férié
+SUMMARY:Fête de la jeunesse
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261106
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la marche verte
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270501
+DESCRIPTION:Jour férié
+SUMMARY:La fête du Travail
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270730
+DESCRIPTION:Jour férié
+SUMMARY:Fête du trône
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280111
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire du manifeste de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280501
+DESCRIPTION:Jour férié
+SUMMARY:La fête du Travail
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280814
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la récupération de Oued Eddahab
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20281106
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la marche verte
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290111
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire du manifeste de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290730
+DESCRIPTION:Jour férié
+SUMMARY:Fête du trône
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290820
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la révolution du Roi et du peuple
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250820
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la révolution du Roi et du peuple
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20251106
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la marche verte
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20251118
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260101
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260730
+DESCRIPTION:Jour férié
+SUMMARY:Fête du trône
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260820
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la révolution du Roi et du peuple
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261118
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270814
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la récupération de Oued Eddahab
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270820
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la révolution du Roi et du peuple
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270821
+DESCRIPTION:Jour férié
+SUMMARY:Fête de la jeunesse
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280101
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290814
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la récupération de Oued Eddahab
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250101
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250111
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire du manifeste de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250814
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la récupération de Oued Eddahab
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260814
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la récupération de Oued Eddahab
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270101
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20271106
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la marche verte
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20271118
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l'indépendance
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290101
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20291106
+DESCRIPTION:Jour férié
+SUMMARY:Anniversaire de la marche verte
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270310
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd al-Fitr (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270311
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Fitr (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270517
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Adha (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270518
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Adha (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270606
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Jour de l'an hégire (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270815
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Mawlid Annabawi (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270816
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Mawlid Annabawi (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280227
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd al-Fitr (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280228
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Fitr (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280505
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Adha (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280506
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Adha (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280525
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Jour de l'an hégire (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280803
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Mawlid Annabawi (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280804
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Mawlid Annabawi (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290215
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd al-Fitr (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290216
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Fitr (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290424
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Adha (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290425
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Adha (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290515
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Jour de l'an hégire (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290724
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Mawlid Annabawi (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290725
+DESCRIPTION:Jour férié\nLa date est provisoire et peut changer.
+SUMMARY:Aïd Al-Mawlid Annabawi (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250331
+DESCRIPTION:Jour férié
+SUMMARY:Aïd al-Fitr
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250401
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Fitr
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250607
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Adha
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250608
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Adha
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250609
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Adha
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250627
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an hégire
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250905
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Mawlid Annabawi
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250906
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Mawlid Annabawi
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250114
+DESCRIPTION:Jour férié
+SUMMARY:Yennayer
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260114
+DESCRIPTION:Jour férié
+SUMMARY:Yennayer
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270114
+DESCRIPTION:Jour férié
+SUMMARY:Yennayer
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280114
+DESCRIPTION:Jour férié
+SUMMARY:Yennayer
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290114
+DESCRIPTION:Jour férié
+SUMMARY:Yennayer
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20261031
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l’unité
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20271031
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l’unité
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20281031
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l’unité
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20291031
+DESCRIPTION:Jour férié
+SUMMARY:Fête de l’unité
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260320
+DESCRIPTION:Jour férié
+SUMMARY:Aïd al-Fitr
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260321
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Fitr
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260323
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Fitr
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250223
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Heure d'hiver
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250302
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Ramadan
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20250406
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Heure d'été
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260215
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Heure d'hiver
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260219
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Ramadan
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260322
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Heure d'été
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20270208
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc\nLa date est pro
+ visoire et peut changer.
+SUMMARY:Ramadan (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20280128
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc\nLa date est pro
+ visoire et peut changer.
+SUMMARY:Ramadan (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20290116
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc\nLa date est pro
+ visoire et peut changer.
+SUMMARY:Ramadan (à confirmer)
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260527
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Adha
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260528
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Adha
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260529
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Adha
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260617
+DESCRIPTION:Jour férié
+SUMMARY:Jour de l'an hégire
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260920
+DESCRIPTION:Journée d'observance\nPour masquer les journées d'observance\, 
+ accédez à Paramètres Google Agenda > Jours fériés au Maroc
+SUMMARY:Heure d'hiver
+END:VEVENT
+BEGIN:VEVENT
+DTSTART;VALUE=DATE:20260825
+DESCRIPTION:Jour férié
+SUMMARY:Aïd Al-Mawlid Annabawi
+END:VEVENT
+END:VCALENDAR

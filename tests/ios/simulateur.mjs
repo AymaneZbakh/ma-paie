@@ -1,0 +1,62 @@
+// Sur le Mac de GitHub : installe l'app de test dans un simulateur d'iPhone, la relie au faux portail et vérifie
+// la connexion, la mémoire du compte et l'étape supplémentaire de RAM. Usage : node simulateur.mjs "Ma Paie.app"
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fakePortal } from "../e2e/fake-portal.js";
+import { makeRoster } from "../fixtures/roster.js";
+
+const APP = process.argv[2], ID = "ma.paie.app", OUT = "captures", PASS = `bon "mot' de\\passe`;
+mkdirSync(OUT, { recursive: true });
+const simctl = (args, env = {}) => execFileSync("xcrun", ["simctl", ...args], { encoding: "utf8", env: { ...process.env, ...env } });
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const shot = (name) => simctl(["io", "booted", "screenshot", join(OUT, `${name}.png`)]);
+async function until(fn, what, ms = 60000) {
+  for (const end = Date.now() + ms; Date.now() < end; await wait(300)) if (await fn()) return;
+  shot("echec"); throw new Error("Délai dépassé : " + what);
+}
+
+const devices = Object.entries(JSON.parse(simctl(["list", "devices", "available", "-j"])).devices).filter(([k]) => k.includes("iOS")).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).at(-1)[1];
+const phone = devices.find((d) => /^iPhone \d+$/.test(d.name)) ?? devices.find((d) => d.name.startsWith("iPhone"));
+console.log("Simulateur :", phone.name);
+if (phone.state !== "Booted") simctl(["boot", phone.udid]);
+simctl(["bootstatus", phone.udid]);
+simctl(["install", "booted", APP]);
+
+const now = new Date(), web = await fakePortal(makeRoster(now.getUTCFullYear(), now.getUTCMonth() + 1)), { st } = web;
+const launch = (script = "") => {
+  try { simctl(["terminate", "booted", ID]); } catch { /* pas ouverte */ }
+  const env = { ...web.env, MA_PAIE_SCRIPT: script };
+  simctl(["launch", "booted", ID], Object.fromEntries(Object.entries(env).map(([k, v]) => ["SIMCTL_CHILD_" + k, v])));
+};
+const data = simctl(["get_app_container", "booted", ID, "data"]).trim();
+const file = (name) => join(data, "Library/Application Support", ID, name);
+const when = (test, action) => `(() => { const t = setInterval(() => { if (${test}) { clearInterval(t); ${action} } }, 200); })()`;
+const syncedAt = () => (existsSync(file("roster.json")) ? JSON.parse(readFileSync(file("roster.json"))).portal?.synced_at ?? 0 : 0);
+
+try {
+  // 1. Premier lancement et connexion.
+  launch(when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`));
+  await wait(5000); shot("1-connexion");
+  await until(() => syncedAt() > 0, "premier roster"); await wait(1500); shot("2-paie");
+  assert.deepEqual(st.attempts, [["pilote@exemple.test", PASS]]);
+  assert.ok(!readFileSync(file("compte.json"), "utf8").includes("pilote")); // rien de lisible dans le fichier
+
+  // 2. Relancée : le compte est retrouvé dans le Trousseau, le roster arrive seul.
+  let last = syncedAt(); st.sessions.clear();
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.querySelector("#open-feries").click(), 2500);`));
+  await until(() => syncedAt() > last, "roster à la réouverture"); assert.equal(st.attempts.length, 2);
+  await wait(4500); shot("3-feries"); assert.equal(st.checks.length, 1);
+
+  // 3. RAM demande un code : sa page s'ouvre dans l'app, puis l'interface revient avec le roster.
+  last = syncedAt(); st.sessions.clear(); st.mode = "code"; st.auto = 5000;
+  launch(when(`!document.querySelector("#banner").hidden && !document.querySelector("#banner-action").hidden`, `document.querySelector("#banner-action").click();`));
+  await until(() => st.attempts.length >= 5, "page de RAM"); shot("4-code");
+  await until(() => syncedAt() > last, "roster après le code"); await wait(1500); shot("5-retour");
+  console.log("Simulateur : tout est bon.");
+} catch (e) {
+  console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
+  try { console.log(simctl(["spawn", "booted", "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'process == "Ma Paie"']).split("\n").filter((l) => /error|fault|panic|denied|keychain|SecItem/i.test(l)).slice(-40).join("\n")); } catch { /* journal indisponible */ }
+  throw e;
+} finally { web.close(); }

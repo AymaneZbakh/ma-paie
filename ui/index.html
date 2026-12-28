@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ma Paie</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg class="defs" aria-hidden="true"><filter id="lens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+  <feImage id="lens-map" x="0" y="0" result="map" preserveAspectRatio="none"/>
+  <feDisplacementMap id="lens-shift" in="SourceGraphic" in2="map" xChannelSelector="R" yChannelSelector="G"/>
+</filter></svg>
+
+<header class="bar-top" data-tauri-drag-region>
+  <div class="brand" data-tauri-drag-region><img src="logo.svg" alt="" width="22" height="22" data-tauri-drag-region><h1 data-tauri-drag-region>Ma Paie</h1></div>
+  <div class="months" id="months" hidden>
+    <button type="button" class="icon" id="prev" aria-label="Mois précédent"><svg viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6"/></svg></button>
+    <select id="month" aria-label="Mois affiché"></select>
+    <button type="button" class="icon" id="next" aria-label="Mois suivant"><svg viewBox="0 0 20 20"><path d="M8 4l6 6-6 6"/></svg></button>
+  </div>
+  <div class="tools" data-tauri-drag-region>
+    <span class="when" id="when" role="status" data-tauri-drag-region></span>
+    <button type="button" class="tool" id="refresh" title="Actualiser le roster"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16 3v4h-4"/></svg><span>Actualiser</span></button>
+    <button type="button" class="icon" id="open-feries" aria-label="Jours fériés" title="Jours fériés"><svg viewBox="0 0 20 20"><rect x="3.5" y="4.5" width="13" height="12" rx="2.5"/><path d="M3.5 8.5h13M7 2.5v3M13 2.5v3"/></svg></button>
+    <button type="button" class="icon" id="open-settings" aria-label="Réglages" title="Réglages"><svg viewBox="0 0 20 20"><path d="M3 6h8M15 6h2M3 14h2M9 14h8"/><circle cx="13" cy="6" r="2"/><circle cx="7" cy="14" r="2"/></svg></button>
+    <span class="rule" aria-hidden="true"></span>
+    <button type="button" class="icon win" id="win-min" aria-label="Réduire" title="Réduire"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
+    <button type="button" class="icon win" id="win-max" aria-label="Agrandir" title="Agrandir"><svg viewBox="0 0 20 20"><rect class="one" x="5" y="5" width="10" height="10" rx="1.5"/><path class="two" d="M7.5 7.5V6a1 1 0 0 1 1-1H14a1 1 0 0 1 1 1v5.500a1 1 0 0 1-1 1h-1.500M6 7.500h5.500a1 1 0 0 1 1 1V14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V8.500a1 1 0 0 1 1-1z"/></svg></button>
+    <button type="button" class="icon win close" id="win-close" aria-label="Fermer" title="Fermer"><svg viewBox="0 0 20 20"><path d="M5.500 5.500l9 9M14.500 5.500l-9 9"/></svg></button>
+  </div>
+</header>
+
+<div class="scroll" id="scroll">
+<div class="banner" id="banner" role="alert" hidden><p id="banner-text"></p><button type="button" class="btn small" id="banner-action"></button><button type="button" class="icon" id="banner-close" aria-label="Fermer"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+
+<main id="welcome" class="welcome" hidden>
+  <h2>Votre paie, à jour à chaque ouverture</h2>
+  <p>Connectez-vous une fois avec votre compte Royal Air Maroc. L'app récupère ensuite votre roster toute seule.</p>
+  <form id="welcome-form" class="stack">
+    <label>Identifiant<input id="w-user" name="username" autocomplete="off" spellcheck="false" required></label>
+    <label>Mot de passe<input id="w-pass" name="password" type="password" autocomplete="off" required></label>
+    <p class="hint">Les mêmes que sur la page de connexion du portail équipage. Ils sont <span id="w-kept">chiffrés par Windows sur ce PC</span> et envoyés uniquement à Royal Air Maroc.</p>
+    <button type="submit" class="btn primary">Enregistrer et récupérer mon roster</button>
+  </form>
+  <div class="alt"><button type="button" class="link" data-import>Importer un PDF ou un JSON</button><button type="button" class="link" id="manual">Calculer à la main</button></div>
+</main>
+
+<main id="app" class="app" hidden>
+  <section class="hero" aria-labelledby="net-label">
+    <div>
+      <p class="label" id="net-label">Net à percevoir</p>
+      <p class="net" id="net"><span id="net-int">0</span><small id="net-dec">,00 MAD</small></p>
+    </div>
+    <div class="split">
+      <div class="bar" id="bar" role="img"></div>
+      <dl class="legend" id="legend"></dl>
+    </div>
+  </section>
+
+  <div class="cols">
+    <div class="left">
+      <section aria-labelledby="act-h">
+        <div class="head"><h2 id="act-h">Activité du mois</h2><button type="button" class="link" id="reset-month" hidden>Revenir au roster</button></div>
+        <div class="counters" id="counters">
+          <label class="counter"><span>Heures de block<em id="n-block"></em></span><input id="c-block" data-count="block" inputmode="numeric" maxlength="6"></label>
+          <label class="counter"><span>Paniers repas<em id="n-repas"></em></span><input id="c-repas" data-count="repas" type="number" min="0" max="200"></label>
+          <label class="counter"><span>Jours fériés travaillés<em id="n-jf"></em></span><input id="c-jf" data-count="jf" type="number" min="0" max="31"></label>
+          <label class="counter"><span>Jours de congé<em id="n-conge"></em></span><input id="c-conge" data-count="conge" type="number" min="0" max="31"></label>
+        </div>
+        <p class="error" id="block-error" role="alert" hidden>Écrivez les heures ainsi : 62:35</p>
+      </section>
+      <section aria-labelledby="slip-h">
+        <div class="head"><h2 id="slip-h">Bulletin</h2><button type="button" class="link" id="edit-profile"></button></div>
+        <table class="slip" id="slip"></table>
+      </section>
+    </div>
+    <section class="right" aria-labelledby="plan-h">
+      <div class="head"><h2 id="plan-h">Planning <span class="utc">heures UTC</span></h2><button type="button" class="link" data-import>Importer un fichier</button></div>
+      <p class="hint" id="partial" hidden></p>
+      <ol class="plan" id="plan"></ol>
+      <div class="empty" id="plan-empty" hidden></div>
+    </section>
+  </div>
+</main>
+
+</div>
+
+<input type="file" id="file" accept=".pdf,.json,application/pdf,application/json" hidden>
+
+<div class="scrim" id="scrim" hidden></div>
+<dialog id="settings" tabindex="-1" aria-labelledby="set-h">
+  <div class="head"><h2 id="set-h">Réglages</h2><button type="button" class="icon" id="close-settings" aria-label="Fermer les réglages"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+
+  <section>
+    <h3>Profil</h3>
+    <div class="field"><span id="l-role">Poste</span><div class="seg" role="radiogroup" aria-labelledby="l-role" data-seg="role"><label><input type="radio" name="role" value="auto">Auto</label><label><input type="radio" name="role" value="OPL">OPL</label><label><input type="radio" name="role" value="CDB">CDB</label></div></div>
+    <div class="field"><span id="l-mail">Courrier</span><div class="seg" role="radiogroup" aria-labelledby="l-mail" data-seg="longHaul"><label><input type="radio" name="longHaul" value="auto">Auto</label><label><input type="radio" name="longHaul" value="false">Moyen</label><label><input type="radio" name="longHaul" value="true">Long</label></div></div>
+    <p class="hint">Auto : d'après votre roster.</p>
+    <label class="field"><span>Ancienneté compagnie</span><select id="s-anc"><option value="1">Moins de 2 ans (0 %)</option><option value="2">De 2 à 5 ans (5 %)</option><option value="3">De 5 à 12 ans (10 %)</option><option value="4">De 12 à 20 ans (15 %)</option><option value="5">De 20 à 25 ans (20 %)</option><option value="6">Plus de 25 ans (25 %)</option></select></label>
+    <label class="field"><span id="l-poste">Ancienneté au poste</span><select id="s-poste"><option value="0">Moins de 5 ans</option><option value="1">Entre 5 et 10 ans</option><option value="2">Entre 10 et 15 ans</option><option value="3">Entre 15 et 20 ans</option><option value="4">Entre 20 et 25 ans</option></select></label>
+  </section>
+
+  <section>
+    <h3>Rémunération</h3>
+    <label class="field"><span>Taux horaire (MAD/h)</span><input id="s-rate" data-pay="rate" type="number" min="0" step="any"></label>
+    <label class="field"><span>Prime spéciale (MAD)</span><input id="s-special" data-pay="special" type="number" min="0" step="any"></label>
+    <label class="field"><span>Frais de représentation (MAD)</span><input id="s-frais" data-pay="frais" type="number" min="0" step="any"></label>
+    <p class="hint">Videz un champ pour revenir à la valeur habituelle.</p>
+  </section>
+
+  <section>
+    <h3>Compte Royal Air Maroc</h3>
+    <div class="field"><span id="who"></span><button type="button" class="btn" id="session"></button></div>
+    <p class="hint" id="session-hint">Se déconnecter efface votre identifiant et votre mot de passe de cet appareil. Votre roster et vos réglages restent.</p>
+  </section>
+
+  <section>
+    <h3>Apparence</h3>
+    <div class="seg" role="radiogroup" aria-label="Apparence" data-seg="theme"><label><input type="radio" name="theme" value="auto">Auto</label><label><input type="radio" name="theme" value="light">Clair</label><label><input type="radio" name="theme" value="dark">Sombre</label></div>
+  </section>
+  <p class="hint foot">Simulation indicative. Prime de vol au-delà de 40 h de block, CNSS plafonnée à 6 000 MAD, IR au barème mensuel. Les paniers repas ne sont pas soumis aux cotisations.</p>
+</dialog>
+
+<dialog id="feries" tabindex="-1" aria-labelledby="fer-h">
+  <div class="head"><h2 id="fer-h">Jours fériés</h2><button type="button" class="icon" id="close-feries" aria-label="Fermer les jours fériés"><svg viewBox="0 0 20 20"><path d="M5 5l10 10M15 5L5 15"/></svg></button></div>
+  <div class="check"><p id="fer-status" role="status"></p><button type="button" class="btn small" id="fer-check">Vérifier</button></div>
+  <div class="seg" id="fer-years" role="radiogroup" aria-label="Année"></div>
+  <ol class="feries" id="fer-list"></ol>
+  <section id="fer-diff" hidden>
+    <h3>Différences avec l'agenda en ligne</h3>
+    <ul id="fer-diffs"></ul>
+    <p class="hint">Certains jours ne concernent que l'administration. Si RAM vous en paie un autre, corrigez « Jours fériés travaillés » dans le mois concerné.</p>
+  </section>
+  <p class="hint foot">Un vol un jour férié compte double. Les dates prévues sont confirmées par le ministère des Habous quelques jours avant. Vérification dans l'agenda public « Jours fériés au Maroc » de Google.</p>
+</dialog>
+
+<script src="vendor/pdf.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

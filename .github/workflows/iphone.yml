@@ -1,0 +1,63 @@
+# Construit l'app iPhone. Lancé à la main seulement : le temps de Mac gratuit est compté.
+name: iPhone
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: iphone
+  cancel-in-progress: true
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 35
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ios-${{ hashFiles('src-tauri/Cargo.lock') }}
+      - name: Outils
+        run: |
+          npm ci --ignore-scripts
+          rustup target add aarch64-apple-ios aarch64-apple-ios-sim
+          rustup component add llvm-tools
+      - name: Projet Xcode
+        run: |
+          npx tauri ios init --ci
+          npx tauri icon src-tauri/icons/ios.png --ios-color "#a50b24"
+          plist=$(ls src-tauri/gen/apple/*_iOS/Info.plist)
+          plutil -replace CFBundleDevelopmentRegion -string fr "$plist"
+          plutil -replace CFBundleLocalizations -json '["fr"]' "$plist"
+          plutil -replace ITSAppUsesNonExemptEncryption -bool false "$plist"
+      - name: App de test pour le simulateur
+        run: npx tauri ios build --debug --target aarch64-sim --no-sign --ci
+      - name: Essai dans le simulateur
+        run: |
+          app=$(find src-tauri/gen/apple/build -name "*.app" -path "*sim*" | head -1)
+          test -n "$app" || { find src-tauri/gen/apple/build -maxdepth 4; exit 1; }
+          cp -R "$app" "essai.app"
+          # Le faux portail est en http, sur ce Mac.
+          plutil -replace NSAppTransportSecurity -json '{"NSAllowsArbitraryLoads":true}' essai.app/Info.plist
+          codesign --force --sign - essai.app
+          node tests/ios/simulateur.mjs essai.app
+      - name: App pour l'iPhone
+        run: |
+          npx tauri ios build --no-sign --ci
+          mkdir -p sortie/Payload
+          app=$(find src-tauri/gen/apple/build -name "*.app" -path "*.xcarchive/*" | head -1)
+          test -n "$app" || { find src-tauri/gen/apple/build -maxdepth 5; exit 1; }
+          cp -R "$app" sortie/Payload/
+          version=$(node -p "require('./package.json').version")
+          (cd sortie && zip -qry "Ma-Paie_${version}.ipa" Payload && rm -r Payload && ls -la)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            sortie/*.ipa
+            captures/*.png
+          retention-days: 7

@@ -1,0 +1,117 @@
+//! Écran de l'app sur iPhone : une seule fenêtre, qui affiche au besoin la page de connexion de RAM.
+use crate::app::{dev, prefill, Core, SigningIn};
+use crate::roster::Raw;
+use crate::store::Credentials;
+use crate::sync::{failure, Failure, Portal};
+use std::path::Path;
+use tauri::{webview::PageLoadEvent, AppHandle, Builder, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
+
+/// Adresse qui n'existe pas : le bouton « Retour » posé sur la page de RAM y mène, et l'app l'intercepte.
+const BACK: &str = "retour.ma-paie.invalid";
+const BACK_BUTTON: &str = r##"(() => {
+  if (document.getElementById("ma-paie-retour")) return;
+  const b = document.createElement("button");
+  b.id = "ma-paie-retour"; b.type = "button"; b.textContent = "Retour à Ma Paie";
+  const look = { position: "fixed", left: "50%", transform: "translateX(-50%)", bottom: "calc(env(safe-area-inset-bottom, 0px) + 16px)", zIndex: 2147483647, padding: "12px 20px", border: "0", borderRadius: "14px", background: "#1b1c1e", color: "#fff", font: "600 16px system-ui", boxShadow: "0 6px 20px rgb(0 0 0 / .3)" };
+  Object.assign(b.style, look);
+  b.addEventListener("click", () => { location.href = "https://retour.ma-paie.invalid/"; });
+  document.body.append(b);
+})()"##;
+
+fn is_app(u: &Url) -> bool {
+    u.scheme() == "tauri"
+}
+
+pub fn setup(builder: Builder<Wry>) -> Builder<Wry> {
+    builder
+}
+
+pub fn open(app: &AppHandle, _: &Path, _: Option<Theme>) -> tauri::Result<()> {
+    let handle = app.clone();
+    WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+        .on_navigation(move |u| {
+            if is_app(u) {
+                return true;
+            }
+            if handle.state::<Core>().signing_in.lock().unwrap().is_none() {
+                return false;
+            }
+            if u.host_str() == Some(BACK) {
+                go_home(&handle);
+                return false;
+            }
+            true
+        })
+        .on_page_load(|w, p| if p.event() == PageLoadEvent::Finished { loaded(w, p.url().clone()) })
+        .build()?;
+    Ok(())
+}
+
+fn go_home(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        *app.state::<Core>().signing_in.lock().unwrap() = None;
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.navigate("tauri://localhost".parse().expect("adresse de l'app"));
+        }
+    });
+}
+
+/// Efface aussi la session ouverte à la main sur la page de RAM.
+pub fn forget_session(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.clear_all_browsing_data();
+    }
+}
+
+/// RAM demande une étape que l'app ne connaît pas : sa page prend la place de l'interface. Au retour, l'interface
+/// redémarre et sa synchronisation d'ouverture reprend la session.
+pub async fn assisted(app: &AppHandle, core: &Core, portal: &Portal, _: Option<&Credentials>) -> Result<Raw, Failure> {
+    if let Some(w) = app.get_webview_window("main") {
+        *core.signing_in.lock().unwrap() = Some(SigningIn::default());
+        if w.navigate(portal.urls.roster.clone()).is_err() {
+            *core.signing_in.lock().unwrap() = None;
+        }
+    }
+    failure("needs-user")
+}
+
+fn loaded(w: WebviewWindow, url: Url) {
+    if is_app(&url) {
+        // Réservé aux tests en simulateur : actions rejouées dans l'interface.
+        if let Some(script) = dev("MA_PAIE_SCRIPT") {
+            let _ = w.eval(script);
+        }
+        return;
+    }
+    let core = w.state::<Core>();
+    let portal = core.portal();
+    let mut signing_in = core.signing_in.lock().unwrap();
+    let Some(state) = signing_in.as_mut() else { return };
+    let _ = w.eval(BACK_BUTTON);
+    if portal.urls.is_login(&url) {
+        if let (false, Some(c)) = (std::mem::replace(&mut state.filled, true), core.store.credentials()) {
+            let _ = w.eval(prefill(&portal.urls.login, &c));
+        }
+        return;
+    }
+    if !portal.urls.is_portal(&url) {
+        return;
+    }
+    state.returns += 1;
+    let returns = state.returns;
+    drop(signing_in);
+    let w = w.clone();
+    tauri::async_runtime::spawn(async move {
+        let (reader, at) = (w.clone(), portal.urls.roster.clone());
+        let cookies = tauri::async_runtime::spawn_blocking(move || reader.cookies_for_url(at)).await;
+        for c in cookies.ok().and_then(Result::ok).unwrap_or_default() {
+            portal.add_cookie(c.name(), c.value());
+        }
+        if matches!(portal.try_roster().await, Ok(Some(_))) {
+            go_home(w.app_handle());
+        } else if url.path() != portal.urls.roster.path() && returns <= 2 {
+            let _ = w.navigate(portal.urls.roster.clone());
+        }
+    });
+}

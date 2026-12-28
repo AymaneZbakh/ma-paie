@@ -1,0 +1,42 @@
+[package]
+name = "ma-paie"
+version = "1.6.0"
+description = "Calcul du salaire net à partir du roster équipage"
+edition = "2021"
+
+[lib]
+name = "ma_paie"
+# staticlib : pour Xcode
+crate-type = ["staticlib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std", "serde"] }
+chrono-tz = "0.10"
+reqwest = { version = "0.12", features = ["cookies"] }
+scraper = "0.23"
+tokio = { version = "1", features = ["sync", "time"] }
+base64 = "0.22"
+
+[target.'cfg(windows)'.dependencies]
+tauri-plugin-single-instance = "2"
+windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security_Cryptography"] }
+
+[target.'cfg(target_os = "ios")'.dependencies]
+security-framework = "3.7"
+
+[dev-dependencies]
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
+tempfile = "3"
+
+[profile.dev]
+debug = false
+
+[profile.release]
+strip = true
+lto = "thin"
