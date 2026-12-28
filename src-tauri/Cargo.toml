@@ -1,6 +1,6 @@
 [package]
 name = "ma-paie"
-version = "1.9.0"
+version = "1.9.1"
 description = "Calcul du salaire net à partir du roster équipage"
 edition = "2021"
 

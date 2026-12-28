@@ -3,15 +3,16 @@ import { planDays, hhmm } from "./plan.js";
 import { readPdf } from "./pdf.js";
 import { glass } from "./glass.js";
 import { openCalendar } from "./calendar.js";
-import { phone, followNotch } from "./phone.js";
-if (phone) import("./seg.js"); else import("./menu.js"); // l'iPhone a déjà son menu Couper / Copier / Coller
+import { phone, followNotch, listMenus } from "./phone.js";
+import { DOTS, veil, refuse } from "./voile.js";
+if (phone) listMenus(); else import("./menu.js"); // l'iPhone a déjà son menu Couper / Copier / Coller
 
 const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = (n) => fmt.format(n);
-const DOTS = "•••••", amount = (n) => (view.settings.hidden ? DOTS : money(n)); // montants masqués par l'œil de l'iPhone
+const amount = (n) => (view.settings.hidden ? DOTS : money(n)); // montants masqués par l'œil de l'iPhone
 const STALE = 60 * 60 * 1000;
 
 let view, current = null, manual = false, signin = false, busy = false, lastTry = 0;
@@ -40,6 +41,10 @@ async function save(patch, after) {
 }
 
 /* ---------- Affichage ---------- */
+
+/** N'écrit que ce qui a changé : un réglage ne redessine pas toute la page. */
+const drawn = {};
+const draw = (id, html) => { if (drawn[id] !== html) $(id).innerHTML = drawn[id] = html; };
 
 function render() {
   const welcome = signin || (!view.account && !hasRoster() && !manual);
@@ -82,22 +87,23 @@ let shownNet = 0, goal = null, frame = 0, settle = 0;
 function animateNet(target) {
   if (view.settings.hidden) {
     cancelAnimationFrame(frame); clearTimeout(settle);
-    goal = null; shownNet = 0;
-    $("net-int").textContent = DOTS; $("net-dec").textContent = " MAD";
+    goal = shownNet = null;
+    if (!$("net-int").firstElementChild) $("net-int").innerHTML = DOTS; $("net-dec").textContent = " MAD";
     return;
   }
   if (target === goal) return; // déjà affiché, ou animation en cours vers ce montant
   goal = target;
   cancelAnimationFrame(frame);
   clearTimeout(settle);
-  const from = shownNet, t0 = performance.now();
+  const from = shownNet ?? target, t0 = performance.now();
   const paint = (n) => {
     shownNet = n;
     const [int, dec] = money(n).split(",");
     $("net-int").textContent = int;
     $("net-dec").textContent = `,${dec} MAD`;
   };
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return paint(target);
+  // Rien à animer si le net n'est pas à l'écran, ou s'il ressort des points (voile.js).
+  if (from === target || (phone && tab !== "paie") || matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden) return paint(target);
   const tick = (now) => {
     const p = Math.min(Math.max((now - t0) / 420, 0), 1);
     paint(p === 1 ? target : from + (target - from) * (1 - (1 - p) ** 3));
@@ -112,20 +118,22 @@ function renderPay() {
   const m = month(), r = m.pay, c = m.value;
   $("eye").setAttribute("aria-pressed", view.settings.hidden);
   $("eye").setAttribute("aria-label", view.settings.hidden ? "Afficher les montants" : "Masquer les montants");
+  $("net").classList.toggle("masked", view.settings.hidden);
   $("net-label").textContent = `Net à percevoir, ${m.label.toLowerCase()}`;
   animateNet(r.net);
 
   const share = (n) => (r.brut > 0 ? (Math.max(n, 0) / r.brut) * 100 : 0);
   const parts = [["net", "Net", r.net], ["ir", "Impôt (IR)", r.ir], ["cot", "Cotisations", r.cotisations]];
-  $("bar").innerHTML = parts.map(([k, name, n]) => `<i class="${k}" style="flex-grow:${share(n).toFixed(3)}" title="${name} : ${amount(n)} MAD"></i>`).join("");
-  $("bar").setAttribute("aria-label", "Répartition du brut : " + parts.map(([, name, n]) => `${name} ${share(n).toFixed(0)} %`).join(", "));
-  $("legend").innerHTML = [["brut", "Brut", r.brut], ...parts.slice(1)].map(([k, name, n]) =>
-    `<div><dt class="${k}">${name}</dt><dd>${amount(n)}${k === "brut" || view.settings.hidden ? "" : `<small>${share(n).toFixed(1).replace(".", ",")} %</small>`}</dd></div>`).join("");
+  // Masquée, la barre ne dit plus rien des proportions.
+  draw("bar", view.settings.hidden ? '<i class="veiled"></i>' : parts.map(([k, name, n]) => `<i class="${k}" style="flex-grow:${share(n).toFixed(3)}" title="${name} : ${money(n)} MAD"></i>`).join(""));
+  $("bar").setAttribute("aria-label", view.settings.hidden ? "Répartition masquée" : "Répartition du brut : " + parts.map(([, name, n]) => `${name} ${share(n).toFixed(0)} %`).join(", "));
+  draw("legend", [["brut", "Brut", r.brut], ...parts.slice(1)].map(([k, name, n]) =>
+    `<div><dt class="${k}">${name}</dt><dd><span>${amount(n)}${k === "brut" || view.settings.hidden ? "" : `<small>${share(n).toFixed(1).replace(".", ",")} %</small>`}</span></dd></div>`).join(""));
 
   const over = Math.max(c.blockMin - 2400, 0);
-  const line = (label, n, note = "", cls = "") => `<tr class="${cls}"><th scope="row">${label}${note && `<small>${note}</small>`}</th><td>${amount(n)}</td></tr>`;
+  const line = (label, n, note = "", cls = "") => `<tr class="${cls}"><th scope="row">${label}${note && `<small>${note}</small>`}</th><td><span>${amount(n)}</span></td></tr>`;
   const opt = (label, n, note) => (n ? line(label, n, note) : "");
-  $("slip").innerHTML =
+  draw("slip",
     `<tbody>${line("Salaire de base", r.base)}${opt("Ancienneté", r.anciennete)}` +
     line("Prime de vol", r.primeVol, over ? `${hhmm(over)} au-delà de 40 h` : "à partir de 40 h de block") +
     opt("Jours fériés travaillés", r.baseJF, `${c.jf} j`) + opt("Prime de congé", r.primeConge, `${c.conge} j`) +
@@ -133,7 +141,7 @@ function renderPay() {
     opt("Paniers repas", r.repas, `${c.repas} × ${m.longHaul ? 600 : 400}`) + line("Brut", r.brut, "", "sum") + "</tbody>" +
     `<tbody>${line("CNSS", -r.cnss)}${line("AMO", -r.amo)}${line("CIMR", -r.cimr)}${line("Assurances", -r.assurances)}${line("IR", -r.ir)}` +
     line("Retenues", -r.retenues, "", "sum") + "</tbody>" +
-    `<tbody>${r.repas ? line("Net sans paniers repas", r.net - r.repas) : ""}${line("Net à percevoir", r.net, "", "total")}</tbody>`;
+    `<tbody>${r.repas ? line("Net sans paniers repas", r.net - r.repas) : ""}${line("Net à percevoir", r.net, "", "total")}</tbody>`);
   $("edit-profile").textContent = `${m.role}, ${m.longHaul ? "long" : "moyen"}-courrier`;
   $("edit-profile").title = "Modifier le profil et la rémunération";
 }
@@ -146,9 +154,9 @@ function renderPlan() {
     : view.account ? "Aucun roster pour l'instant. Cliquez sur Actualiser, ou importez un fichier."
     : "Importez un roster, ou saisissez vos heures à gauche.";
   const today = new Date().toISOString().slice(0, 10);
-  $("plan").innerHTML = days.map((d) => `<li class="day${d.from <= today && today <= d.to ? " today" : ""}"><span class="date">${esc(d.label)}</span><ul>${d.items.map((i) =>
+  draw("plan", days.map((d) => `<li class="day${d.from <= today && today <= d.to ? " today" : ""}"><span class="date">${esc(d.label)}</span><ul>${d.items.map((i) =>
     `<li class="item ${i.kind}"><span class="kind" title="${i.kindName}"></span><span class="what"><b>${i.route ? i.route.map(esc).join('<i aria-label="vers">→</i>') : esc(i.title)}</b><small>${esc([i.route ? i.title : "", i.note].filter(Boolean).join(", "))}</small></span>` +
-    `<span class="hours">${i.allDay ? "" : `${i.start}${i.end ? ` à ${i.end}` : ""}`}</span><span class="credit">${esc(i.credit)}${i.holiday ? "<small>férié</small>" : ""}</span></li>`).join("")}</ul></li>`).join("");
+    `<span class="hours">${i.allDay ? "" : `${i.start}${i.end ? ` à ${i.end}` : ""}`}</span><span class="credit">${esc(i.credit)}${i.holiday ? "<small>férié</small>" : ""}</span></li>`).join("")}</ul></li>`).join(""));
 
   // Le portail peut ne donner qu'une partie du mois : mieux vaut le dire que d'afficher un net trop bas.
   const first = days[0] && Number(days[0].from.slice(8));
@@ -163,10 +171,10 @@ async function toggleEye() {
     $("eye").disabled = true;
     const ok = await invoke("unlock").catch(() => false);
     $("eye").disabled = false;
-    if (!ok) return;
+    if (!ok) return refuse();
   }
-  save({ hidden: !view.settings.hidden }, render);
-  renderPay();
+  const hidden = !view.settings.hidden;
+  veil(hidden, () => { save({ hidden }, render); renderPay(); });
 }
 
 const rel = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
@@ -312,7 +320,7 @@ function syncTabs(selected) {
 /** `keep` : identifiant du champ en cours de frappe, à ne pas réécrire. */
 function renderSettings(keep) {
   const m = month(), s = view.settings;
-  const check = (name, value) => { for (const el of document.querySelectorAll(`input[name=${name}]`)) el.checked = el.value === String(value ?? "auto"); };
+  const check = (name, value) => { const menu = document.querySelector(`select[data-seg=${name}]`); if (menu) menu.value = String(value ?? "auto"); for (const el of document.querySelectorAll(`input[name=${name}]`)) el.checked = el.value === String(value ?? "auto"); };
   check("role", s.role); check("longHaul", s.longHaul); check("theme", s.theme);
   $("s-anc").value = s.anc;
   $("s-poste").value = s.poste[m.role];

@@ -2,7 +2,7 @@
 // la connexion, la mémoire du compte et l'étape supplémentaire de RAM. Usage : node simulateur.mjs "Ma Paie.app"
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fakePortal } from "../e2e/fake-portal.js";
 import { makeRoster } from "../fixtures/roster.js";
@@ -79,9 +79,11 @@ try {
   await wait(6000); shot("12-masque"); await wait(6000); shot("13-face-id");
   assert.equal(JSON.parse(readFileSync(file("reglages.json"))).hidden, true);
 
-  // 8. Le curseur d'un sélecteur, en loupe comme sous le doigt.
-  launch(when(`!document.querySelector("#app").hidden`, `maPaieTab("reglages"); setTimeout(() => { const s = document.querySelector("[data-seg=role]"); s.classList.add("held"); s.style.setProperty("--at", 0.6); }, 1500);`));
-  await wait(6000); shot("14-loupe");
+  // 8. Montants à mi-chemin des points : l'animation est arrêtée en route pour la photo.
+  const settings = JSON.parse(readFileSync(file("reglages.json"))); try { simctl(["terminate", "booted", ID]); } catch { /* fermée */ }
+  writeFileSync(file("reglages.json"), JSON.stringify({ ...settings, hidden: false }));
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { const real = setTimeout; window.setTimeout = (f, ms) => real(f, ms > 200 && ms < 1500 ? 60000 : ms); document.querySelector("#eye").click(); for (const a of document.getAnimations()) { a.pause(); a.currentTime = 260; } }, 2500);`));
+  await wait(6000); shot("14-vers-points");
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);

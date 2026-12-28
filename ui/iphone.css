@@ -1,5 +1,5 @@
 /* iPhone : l'allure d'iOS 26. Rien ici ne touche Windows, tout est sous `.phone`.
-   Le verre est réservé à ce qui flotte (mois, Actualiser, curseurs) ; le contenu est posé sur des cartes. */
+   Le verre est réservé à ce qui flotte (mois, Actualiser) ; le contenu est posé sur des cartes. */
 .phone {
   --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px);
   --tabs: calc(var(--safe-bottom) + 64px); /* place de la barre d'onglets d'iOS */
@@ -38,8 +38,8 @@
 .phone .tools { flex: none; }
 .phone #refresh { flex-direction: row-reverse; justify-content: center; gap: 0; min-width: 44px; padding: 0 12px; }
 .phone #refresh svg { width: 20px; height: 20px; stroke-width: 1.7; }
-/* La page s'efface sous les commandes : rien ne dépasse derrière l'heure et la batterie. */
-.phone body::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--safe-top) + 68px); z-index: 4; pointer-events: none; background: var(--bg); --edge: linear-gradient(#000 var(--safe-top), rgb(0 0 0 / .72) calc(var(--safe-top) + 26px), transparent); -webkit-mask: var(--edge); mask: var(--edge); }
+/* Pas de « mask », recalculé à chaque image du défilement. La page s'efface sous les commandes : rien ne dépasse derrière l'heure et la batterie. */
+.phone body::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--safe-top) + 68px); z-index: 4; pointer-events: none; background: linear-gradient(var(--bg) calc(var(--safe-top) + 6px), color-mix(in srgb, var(--bg) 88%, transparent) calc(var(--safe-top) + 34px), color-mix(in srgb, var(--bg) 0%, transparent)); }
 /* Retirées, pas seulement invisibles : iOS dessine le verre d'un élément en `visibility: hidden`. */
 .phone:is([data-tab=feries], [data-tab=reglages]) .bar-top > * { display: none; }
 .phone:is([data-tab=feries], [data-tab=reglages]) body::after { height: calc(var(--safe-top) + 12px); }
@@ -57,6 +57,7 @@
 .phone .cols { grid-template-columns: minmax(0, 1fr); padding-top: 28px; }
 .phone[data-tab=planning] .cols { padding-top: 4px; }
 .phone[data-tab=paie] .right, .phone[data-tab=planning] :is(.hero, .left) { display: none; }
+.phone:is([data-tab=feries], [data-tab=reglages]) .scroll { visibility: hidden; } /* rien à dessiner derrière un onglet plein écran */
 .phone .left { gap: 28px; }
 .phone .head { min-height: 32px; margin: 0 4px 10px; }
 .phone dialog { inset: 0; width: 100%; padding: calc(max(8px, var(--safe-top)) + 6px) var(--gap) calc(var(--tabs) + 24px); scroll-padding-block: calc(var(--safe-top) + 12px) var(--tabs); border-radius: 0; background: var(--bg); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
@@ -96,8 +97,9 @@
 .phone .field + .field { box-shadow: inset 16px 1px 0 -16px var(--line), inset 0 1px 0 var(--line); }
 .phone :not(.field) + .field { border-radius: 26px 26px 0 0; }
 .phone .field:has(+ :not(.field)), .phone .field:last-child { border-bottom-left-radius: 26px; border-bottom-right-radius: 26px; }
-.phone .field:has(.seg) { grid-template-columns: auto minmax(0, 220px); justify-content: space-between; }
 .phone .field:has(select) { grid-template-columns: minmax(0, 1fr); gap: 7px; padding: 11px 12px 12px; } .phone .field:has(select) span { padding-left: 4px; }
+.phone .field.pick { grid-template-columns: auto minmax(0, 1fr); gap: 12px; padding: 6px 4px 6px 16px; } .phone .field.pick span { padding: 0; }
+.phone .field.pick select { min-height: 44px; background-color: transparent !important; color: var(--muted); text-align-last: right; }
 .phone .field:has(.btn) { grid-template-columns: minmax(0, 1fr) auto; }
 .phone dialog section > .hint { margin: 8px 16px 12px; } .phone dialog section > .hint:last-child { margin-bottom: 0; }
 .phone .foot { border: 0; padding: 6px 16px 0; }
@@ -121,16 +123,22 @@
 .phone .stack label { font-size: 15px; } .phone .stack input { min-height: 50px; padding: 0 18px; border-radius: 25px; background: var(--card); }
 .phone .welcome .btn { min-height: 50px; border-radius: 25px; font-size: 17px; }
 
-/* Sélecteurs : un curseur glisse d'un choix à l'autre, et devient une loupe de verre sous le doigt (seg.js). */
-.phone .seg { position: relative; isolation: isolate; padding: 3px; border-radius: 99px; touch-action: pan-y; -webkit-user-select: none; user-select: none; --n: 3; --at: 0; }
-.phone .seg:has(:nth-child(2):last-child) { --n: 2; } .phone .seg:has(:nth-child(4)) { --n: 4; } .phone .seg:has(:nth-child(5)) { --n: 5; }
-.phone .seg:has(:nth-child(2) > :checked) { --at: 1; } .phone .seg:has(:nth-child(3) > :checked) { --at: 2; } .phone .seg:has(:nth-child(4) > :checked) { --at: 3; } .phone .seg:has(:nth-child(5) > :checked) { --at: 4; }
-.phone .seg::before { content: ""; position: absolute; inset-block: 3px; width: calc((100% - 6px) / var(--n)); left: calc(3px + (100% - 6px) / var(--n) * var(--at)); border-radius: 99px; background: light-dark(#fff, #636368); box-shadow: 0 3px 8px rgb(0 0 0 / .12), 0 0 0 .5px rgb(0 0 0 / .04); transition: left .45s var(--spring), scale .45s var(--spring), background .2s, box-shadow .2s; }
-.phone .seg label { z-index: 1; display: grid; place-items: center; min-height: 34px; padding: 0 4px; border-radius: 99px; font-size: 15px; }
-.phone .seg label:has(:checked) { background: none; box-shadow: none; }
-.phone .seg.held::before { z-index: 2; scale: 1.12 1.34; background: light-dark(rgb(255 255 255 / .22), rgb(255 255 255 / .1)); box-shadow: inset 0 0 0 .5px light-dark(rgb(255 255 255 / .95), rgb(255 255 255 / .45)), inset 0 2px 5px light-dark(rgb(0 0 0 / .1), rgb(255 255 255 / .22)), inset 0 -2px 5px light-dark(#fff, rgb(255 255 255 / .12)), 0 5px 16px rgb(0 0 0 / .18); }
-.phone .seg.drag::before { transition: left .07s linear, scale .45s var(--spring); }
-.phone #fer-years label { min-height: 38px; } .phone [data-seg=theme] label { min-height: 40px; }
+/* Années des jours fériés : trois boutons simples, sans glissement. */
+.phone .seg { border-radius: 99px; }
+.phone .seg label { display: grid; place-items: center; min-height: 38px; padding: 0 4px; border-radius: 99px; font-size: 15px; transition: none; }
+.phone .seg label:has(:checked) { background: light-dark(#fff, #636368); box-shadow: 0 2px 6px rgb(0 0 0 / .12); }
+
+/* L'œil (voile.js) : des points ronds, centrés sur la hauteur des chiffres. */
+.phone .dots { display: inline-flex; gap: .24em; translate: 0 -.22em; }
+.phone .dots i, .phone .morph i { width: .27em; height: .27em; border-radius: 50%; background: currentColor; }
+.phone :is(.legend, .slip) .dots { gap: .2em; }
+.phone .net.masked #net-int { margin-right: .1em; } .phone .net.masked #net-dec { position: relative; top: -.6em; }
+.phone .morph { position: absolute; inset: 0; margin: 0; pointer-events: none; }
+.phone .morph > * { position: absolute; text-align: center; white-space: nowrap; } .phone .morph b { font-weight: inherit; }
+.phone :is(.legend dd, .slip td) { position: relative; } .phone :is(.legend dd, .slip td) > span { display: inline-block; transform-origin: right; }
+.phone .ghost { position: absolute; inset: 0 0 auto auto; padding: inherit; }
+.phone .bar .veiled { flex: 1; border-radius: 6px !important; background: var(--tint); animation: fade .4s; }
+.phone .eye .slash { display: inline; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; transition: stroke-dashoffset .3s, opacity .1s; } .phone .eye[aria-pressed=true] .slash { stroke-dashoffset: 0; opacity: 1; }
 
 .phone .calendar { position-area: none; inset: 0; margin: auto; width: min(340px, 100vw - 32px); height: fit-content; padding: 12px; border-radius: 30px; --r: 21px; font-size: 16px; background: light-dark(rgb(255 255 255 / .92), rgb(38 38 41 / .92)); box-shadow: var(--float), 0 18px 60px rgb(0 0 0 / .24); }
 .phone .cal-days button { height: 42px; }
