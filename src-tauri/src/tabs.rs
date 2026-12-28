@@ -4,7 +4,7 @@ use crate::app::dev;
 use block2::RcBlock;
 use objc2::{define_class, msg_send, rc::Retained, runtime::ProtocolObject, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_foundation::{NSArray, NSObject, NSObjectProtocol, NSString};
-use objc2_ui_kit::{NSLayoutConstraint, UIColor, UIImage, UITabBar, UITabBarDelegate, UITabBarItem, UITraitCollection, UIUserInterfaceStyle, UIView};
+use objc2_ui_kit::{NSLayoutConstraint, UIColor, UIImage, UIImageSymbolConfiguration, UIMutableTraits, UITabBar, UITabBarDelegate, UITabBarItem, UITraitCollection, UIUserInterfaceSizeClass, UIUserInterfaceStyle, UIView};
 use std::{cell::RefCell, ptr::NonNull};
 use tauri::{AppHandle, Manager};
 
@@ -60,8 +60,10 @@ pub fn attach(app: &AppHandle, webview: *mut std::ffi::c_void) {
     let Some(main) = MainThreadMarker::new() else { return };
     // Tauri donne ici sa vue web, vivante pendant l'appel.
     let Some(host) = (unsafe { webview.cast::<UIView>().as_ref() }).and_then(|v| v.superview()) else { return };
+    // Un peu plus grandes que d'ordinaire.
+    let large = UIImageSymbolConfiguration::configurationWithPointSize(22.0);
     let items: Vec<_> = TABS.iter().enumerate().map(|(i, (_, title, symbol))| {
-        let image = UIImage::systemImageNamed(&NSString::from_str(symbol));
+        let image = UIImage::systemImageNamed(&NSString::from_str(symbol)).and_then(|i| i.imageByApplyingSymbolConfiguration(&large));
         UITabBarItem::initWithTitle_image_tag(UITabBarItem::alloc(main), Some(&NSString::from_str(title)), image.as_deref(), i as isize)
     }).collect();
     let taps: Retained<Taps> = unsafe { msg_send![super(Taps::alloc(main).set_ivars(app.clone())), init] };
@@ -69,12 +71,18 @@ pub fn attach(app: &AppHandle, webview: *mut std::ffi::c_void) {
     view.setItems(Some(&NSArray::from_retained_slice(&items)));
     view.setDelegate(Some(ProtocolObject::from_ref(&*taps)));
     unsafe { view.setTintColor(Some(&red())) };
+    // Sur iPad, iOS mettrait le texte à côté des icônes : on lui demande la présentation de l'iPhone, texte dessous.
+    view.traitOverrides().setHorizontalSizeClass(UIUserInterfaceSizeClass::Compact);
     view.setHidden(true);
     view.setTranslatesAutoresizingMaskIntoConstraints(false);
     host.addSubview(&view);
+    // Toute la largeur d'un iPhone, mais pas celle d'un iPad.
+    let full = view.widthAnchor().constraintEqualToAnchor(&host.widthAnchor());
+    full.setPriority(999.0);
     NSLayoutConstraint::activateConstraints(&NSArray::from_retained_slice(&[
-        view.leadingAnchor().constraintEqualToAnchor(&host.leadingAnchor()),
-        view.trailingAnchor().constraintEqualToAnchor(&host.trailingAnchor()),
+        full,
+        view.widthAnchor().constraintLessThanOrEqualToConstant(480.0),
+        view.centerXAnchor().constraintEqualToAnchor(&host.centerXAnchor()),
         view.bottomAnchor().constraintEqualToAnchor(&host.bottomAnchor()),
     ]), main);
     BAR.set(Some(Bar { view, host, taps }));

@@ -17,12 +17,16 @@ async function until(fn, what, ms = 60000) {
   shot("echec"); throw new Error("Délai dépassé : " + what);
 }
 
-const devices = Object.entries(JSON.parse(simctl(["list", "devices", "available", "-j"])).devices).filter(([k]) => k.includes("iOS")).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).at(-1)[1];
-const phone = devices.find((d) => /^iPhone \d+$/.test(d.name)) ?? devices.find((d) => d.name.startsWith("iPhone"));
-console.log("Simulateur :", phone.name);
-if (phone.state !== "Booted") simctl(["boot", phone.udid]);
-simctl(["bootstatus", phone.udid]);
-simctl(["install", "booted", APP]);
+const models = Object.entries(JSON.parse(simctl(["list", "devices", "available", "-j"])).devices).filter(([k]) => k.includes("iOS")).sort(([a], [b]) => a.localeCompare(b, "en", { numeric: true })).at(-1)[1];
+const phone = models.find((d) => /^iPhone \d+$/.test(d.name)) ?? models.find((d) => d.name.startsWith("iPhone"));
+const tablet = models.find((d) => /^iPad Air 11/.test(d.name)) ?? models.find((d) => d.name.startsWith("iPad"));
+function start(device) {
+  console.log("Simulateur :", device.name);
+  if (device.state !== "Booted") simctl(["boot", device.udid]);
+  simctl(["bootstatus", device.udid]);
+  simctl(["install", "booted", APP]);
+}
+start(phone);
 
 const now = new Date(), web = await fakePortal(makeRoster(now.getUTCFullYear(), now.getUTCMonth() + 1)), { st } = web;
 const launch = (script = "") => {
@@ -30,14 +34,17 @@ const launch = (script = "") => {
   const env = { ...web.env, MA_PAIE_SCRIPT: script };
   simctl(["launch", "booted", ID], Object.fromEntries(Object.entries(env).map(([k, v]) => ["SIMCTL_CHILD_" + k, v])));
 };
-const data = simctl(["get_app_container", "booted", ID, "data"]).trim();
+let data = simctl(["get_app_container", "booted", ID, "data"]).trim();
 const file = (name) => join(data, "Library/Application Support", ID, name);
 const when = (test, action) => `(() => { const t = setInterval(() => { if (${test}) { clearInterval(t); ${action} } }, 200); })()`;
+const SIGN_IN = when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`);
+const MENU = (item) => `tell application "System Events" to tell process "Simulator" to click menu item "${item}" of menu "Device" of menu bar 1`;
+const rotate = (way) => { try { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate', "-e", "delay 1", "-e", MENU(way)], { encoding: "utf8", timeout: 60000 }); console.log("Tourné :", way); } catch (e) { console.log("Rotation refusée :", String(e.stderr || e).slice(0, 400)); } };
 const syncedAt = () => (existsSync(file("roster.json")) ? JSON.parse(readFileSync(file("roster.json"))).portal?.synced_at ?? 0 : 0);
 
 try {
   // 1. Premier lancement et connexion.
-  launch(when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`));
+  launch(SIGN_IN);
   // Une image vide pèse environ 75 ko : on attend que l'accueil soit dessiné. Le moteur web démarre à froid, et
   // certains Mac de GitHub sont très lents : 11 s d'ordinaire, plus de 30 s déjà vu.
   const start = Date.now(), drawn = () => { shot("1-connexion"); return statSync(join(OUT, "1-connexion.png")).size > 110000; };
@@ -85,6 +92,18 @@ try {
   writeFileSync(file("reglages.json"), JSON.stringify({ ...settings, hidden: false }));
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { const real = setTimeout; window.setTimeout = (f, ms) => real(f, ms > 200 && ms < 1500 ? 60000 : ms); document.querySelector("#eye").click(); for (const a of document.getAnimations()) { a.pause(); a.currentTime = 260; } }, 2500);`));
   await wait(6000); shot("14-vers-points");
+
+  // 9. iPad : ouvert en portrait puis tourné, ouvert en paysage, et chaque onglet.
+  simctl(["shutdown", phone.udid]); start(tablet); data = simctl(["get_app_container", "booted", ID, "data"]).trim();
+  execFileSync("open", ["-a", "Simulator"]); st.sessions.clear();
+  launch(SIGN_IN); await until(() => syncedAt() > 0, "roster sur iPad", 150000); await wait(2500); shot("20-ipad-portrait");
+  rotate("Rotate Left"); await wait(4000); shot("21-ipad-tourne");
+  launch(); await wait(8000); shot("22-ipad-paysage");
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 2500); setTimeout(() => maPaieTab("reglages"), 9000);`));
+  await wait(8000); shot("23-ipad-feries"); await wait(6000); shot("24-ipad-reglages");
+  // Le même iPad sans la correction, pour savoir si le défaut est bien celui-là.
+  web.env.MA_PAIE_SANS_REDESSIN = "1"; launch(); await wait(8000); shot("25-ipad-sans-paysage");
+  rotate("Rotate Right"); await wait(3000); launch(); await wait(8000); rotate("Rotate Left"); await wait(4000); shot("26-ipad-sans-tourne");
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);

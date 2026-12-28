@@ -3,8 +3,8 @@ use crate::app::{dev, prefill, Core, SigningIn};
 use crate::roster::Raw;
 use crate::store::Credentials;
 use crate::sync::{failure, Failure, Portal};
-use std::path::Path;
-use tauri::{webview::PageLoadEvent, AppHandle, Builder, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, Wry};
+use std::{path::Path, sync::Mutex, time::Duration};
+use tauri::{webview::PageLoadEvent, AppHandle, Builder, Manager, Theme, Url, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
 
 /// Adresse qui n'existe pas : le bouton « Retour » posé sur la page de RAM y mène, et l'app l'intercepte.
 const BACK: &str = "retour.ma-paie.invalid";
@@ -44,12 +44,50 @@ pub fn open(app: &AppHandle, _: &Path, _: Option<Theme>) -> tauri::Result<()> {
         })
         .on_page_load(|w, p| if p.event() == PageLoadEvent::Finished { loaded(w, p.url().clone()) })
         .build()?;
+    redraw_on_resize(&window);
     // Sur le fil principal, donc avant que la page ait pu se charger.
     let handle = app.clone();
     window.with_webview(move |w| {
         allow_system_glass(w.inner());
         crate::tabs::attach(&handle, w.inner());
     })
+}
+
+/// iPad tourné, ou app ouverte en paysage : iOS place la page à la nouvelle largeur mais ne dessine que ce que
+/// montrait l'ancienne. Retirer un point à la vue web puis le lui rendre l'oblige à tout redessiner.
+fn redraw_on_resize(window: &WebviewWindow) {
+    if dev("MA_PAIE_SANS_REDESSIN").is_some() {
+        return; // réservé aux tests en simulateur : montre le défaut
+    }
+    let (w, last) = (window.clone(), Mutex::new(None));
+    window.on_window_event(move |event| {
+        let WindowEvent::Resized(size) = event else { return };
+        if last.lock().unwrap().replace(*size) == Some(*size) {
+            return;
+        }
+        let w = w.clone();
+        tauri::async_runtime::spawn(async move {
+            // Tout de suite, puis une fois l'animation de rotation finie.
+            for wait in [60, 600] {
+                tokio::time::sleep(Duration::from_millis(wait)).await;
+                fit(&w, 1.0);
+                tokio::time::sleep(Duration::from_millis(40)).await;
+                fit(&w, 0.0);
+            }
+        });
+    });
+}
+
+/// Étend la vue web à toute la fenêtre, moins `short` points en bas.
+fn fit(w: &WebviewWindow, short: f64) {
+    let _ = w.with_webview(move |w| {
+        // Tauri donne ici sa vue web, vivante pendant l'appel.
+        let Some(view) = (unsafe { w.inner().cast::<objc2_ui_kit::UIView>().as_ref() }) else { return };
+        let Some(host) = view.superview() else { return };
+        let mut frame = host.bounds();
+        frame.size.height -= short;
+        view.setFrame(frame);
+    });
 }
 
 /// Ouvre à l'interface le vrai Liquid Glass d'iOS 26 (`-apple-visual-effect`). Réglage non documenté par Apple :

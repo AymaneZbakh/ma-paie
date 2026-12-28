@@ -24,19 +24,20 @@
 /* Haut de page : deux gouttes de verre, sans cadre autour. « absolute » : iOS décale deux fois un élément « fixed »
    quand la hauteur de l'encoche arrive tard. La hauteur est la même sur tous les onglets. */
 .phone .notch { position: absolute; top: 0; width: 1px; height: var(--safe-top); visibility: hidden; }
-.phone .bar-top { position: absolute; inset: max(8px, var(--safe-top)) var(--gap) auto; display: flex; gap: 10px; height: 44px; padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
+.phone .bar-top { position: absolute; inset: max(8px, var(--safe-top)) var(--gap) auto; display: flex; justify-content: space-between; gap: 10px; height: 44px; padding: 0; border-radius: 0; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; }
 .phone .bar-top::before, .phone .bar-top::after { display: none; }
 .phone .bar-top > * { pointer-events: auto; }
 .phone .brand { flex: none; } .phone .brand img { width: 40px; height: 40px; } .phone .brand h1 { font: 700 20px/1 var(--cond); }
 .phone .bar-top:has(.months:not([hidden])) h1 { position: absolute; opacity: 0; pointer-events: none; } /* à côté du mois, le logo suffit */
 .phone .months, .phone #refresh { height: 44px; border-radius: 22px; background: var(--glassy); -webkit-backdrop-filter: blur(14px) saturate(1.8); backdrop-filter: blur(14px) saturate(1.8); box-shadow: var(--float); }
-.phone .months { flex: 1; min-width: 0; margin: 0; }
+.phone .months { flex: 0 1 420px; min-width: 0; margin: 0; } /* sur iPad : au milieu, sans s'étirer */
+.phone .months :is(select, .icon) { background: none !important; } /* aucun gris sous le doigt : la capsule se soulève déjà */
 .phone .months #month { flex: 1; min-width: 0; min-height: 44px; padding: 0; font-size: 16px; font-weight: 600; text-align: center; text-align-last: center; }
-.phone .bar-top:has(.said) .months .icon { width: 30px; }
 .phone .months .icon { flex: none; width: 38px; height: 44px; border-radius: 22px; }
-@media (max-width: 350px) { .phone .months .icon { width: 30px; } .phone .months #month { letter-spacing: -.03em; } .phone .bar-top { gap: 8px; } .phone .bar-top:has(.said) .brand { display: none; } }
+@media (max-width: 350px) { .phone .months .icon { width: 30px; } .phone .months #month { letter-spacing: -.03em; } .phone .bar-top { gap: 8px; } }
 .phone .tools { flex: none; }
-.phone #refresh { flex-direction: row-reverse; justify-content: center; gap: 0; min-width: 44px; padding: 0 12px; }
+.phone #refresh { justify-content: center; width: 44px; padding: 0; }
+.phone :is(.when, #refresh span) { display: none; } /* un rond, toujours de la même taille */
 .phone #refresh svg { width: 20px; height: 20px; stroke-width: 1.7; }
 /* Pas de « mask », recalculé à chaque image du défilement. La page s'efface sous les commandes : rien ne dépasse derrière l'heure et la batterie. */
 .phone body::after { content: ""; position: absolute; inset: 0 0 auto; height: calc(var(--safe-top) + 68px); z-index: 4; pointer-events: none; background: linear-gradient(var(--bg) calc(var(--safe-top) + 6px), color-mix(in srgb, var(--bg) 88%, transparent) calc(var(--safe-top) + 34px), color-mix(in srgb, var(--bg) 0%, transparent)); }
@@ -44,11 +45,10 @@
 .phone:is([data-tab=feries], [data-tab=reglages]) .bar-top > * { display: none; }
 .phone:is([data-tab=feries], [data-tab=reglages]) body::after { height: calc(var(--safe-top) + 12px); }
 
-/* Actualiser : le mot apparaît à gauche de l'icône, qui devient une coche, puis tout s'efface. */
-.phone #refresh.said span { display: inline-block; overflow: hidden; font-size: 15px; font-weight: 500; animation: said 2.4s both; }
+/* Actualiser : la flèche tourne, devient un instant une coche verte, puis revient. */
+.phone #refresh .turn { animation: fade .2s; }
 .phone #refresh.done .turn { display: none; }
 .phone #refresh.done .check { display: inline; stroke: light-dark(#1d7d46, #5cc489); stroke-width: 2.1; stroke-dasharray: 1; animation: check .35s ease-out both; }
-@keyframes said { 0%, 100% { opacity: 0; max-width: 0; margin: 0; } 12%, 84% { opacity: 1; max-width: 70px; margin: 0 7px 0 4px; } }
 @keyframes check { from { stroke-dashoffset: 1; } }
 
 /* Onglets : Paie et Planning se partagent la page, Fériés et Réglages la couvrent. La barre du bas est celle d'iOS. */
@@ -146,7 +146,7 @@
 
 /* Au doigt, pas de survol ; le contour de focus gênerait plus qu'il n'aide. */
 .phone :focus-visible, .phone .seg label:has(:focus-visible) { outline: none; }
-.phone :is(.icon:not(.eye), .tool:not(#refresh), .months select):hover:not(:active) { background: none !important; }
+.phone :is(.icon:not(.eye), .tool:not(#refresh)):hover:not(:active) { background: none !important; }
 .phone #refresh:hover { background: var(--glassy); }
 .phone .field select:hover, .phone .counter input:hover, .phone .field input:hover { background-color: var(--tint); }
 

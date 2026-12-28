@@ -183,22 +183,19 @@ function ago(at) {
   return min < 1 ? "à l'instant" : min < 60 ? rel.format(-min, "minute") : min < 1440 ? rel.format(-Math.round(min / 60), "hour") : rel.format(-Math.round(min / 1440), "day");
 }
 
-// iPhone : résultat du dernier appui sur Actualiser, affiché un instant à côté du bouton.
-let said = "", sayTimer = 0;
-function say(text) {
-  if (!phone) return;
-  clearTimeout(sayTimer);
-  said = text; renderWhen();
-  if (text) sayTimer = setTimeout(() => say(""), 2400);
+// iPhone : une coche remplace un instant la flèche quand l'actualisation a abouti. Un échec s'explique dans le bandeau.
+let doneTimer = 0;
+function showDone(done) {
+  clearTimeout(doneTimer);
+  $("refresh").classList.toggle("done", done && phone);
+  if (done) doneTimer = setTimeout(showDone, 2000, false);
 }
 
 function renderWhen() {
   const at = view.syncedAt;
   $("refresh").classList.toggle("busy", busy);
   $("refresh").disabled = busy;
-  $("refresh").querySelector("span").textContent = busy ? "Actualisation" : said || "Actualiser";
-  $("refresh").classList.toggle("said", Boolean(said));
-  $("refresh").classList.toggle("done", said === "À jour");
+  $("refresh").querySelector("span").textContent = busy ? "Actualisation" : "Actualiser";
   if (!at) { $("when").textContent = ""; return; }
   $("when").textContent = "Roster reçu " + ago(at);
   $("when").title = new Date(at).toLocaleString("fr-FR");
@@ -238,19 +235,18 @@ function report(reason, detail) {
 
 async function sync(interactive) {
   if (busy) return;
-  const fail = (reason, detail) => { if (interactive && reason !== "needs-user") say("Échec"); report(reason, detail); };
-  if (!view.account) return fail("no-credentials");
-  if (view.account.rejected) return fail("bad-credentials");
+  if (!view.account) return report("no-credentials");
+  if (view.account.rejected) return report("bad-credentials");
   const mine = session;
   busy = true; lastTry = Date.now();
-  say(""); banner(); render();
+  showDone(false); banner(); render();
   const result = await invoke("sync", { interactive }).catch(() => null);
   busy = false;
   if (result) adopt(result.view);
   render();
   if (mine !== session) return view.account ? sync(true) : undefined;
-  if (!result?.ok) return fail(result?.reason, result?.detail);
-  if (interactive) say("À jour");
+  if (!result?.ok) return report(result?.reason, result?.detail);
+  if (interactive) showDone(true);
   if (result.newCrew) banner("Nouveau compte : l'ancienneté et les corrections du précédent ont été effacées. Vérifiez votre profil.", "Réglages", () => openSettings());
 }
 
