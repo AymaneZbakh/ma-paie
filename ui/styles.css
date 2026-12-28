@@ -242,10 +242,10 @@ dialog section { display: grid; gap: 10px; padding: 18px 0; border-top: 1px soli
 .phone { --safe-top: env(safe-area-inset-top, 0px); --safe-bottom: env(safe-area-inset-bottom, 0px); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
 .phone :is(.win, .rule) { display: none; }
 .phone .bar-top { inset-block-start: max(6px, var(--safe-top)); -webkit-backdrop-filter: blur(16px) saturate(1.7); backdrop-filter: blur(16px) saturate(1.7); }
-/* Sous l'heure et la batterie, la page s'estompe. */
-.phone body::after { content: ""; position: fixed; inset: 0 0 auto; height: calc(var(--safe-top) + 10px); z-index: 3; pointer-events: none; background: linear-gradient(var(--bg) 55%, transparent); }
+/* La page disparaît sous la barre : rien ne dépasse derrière l'heure et la batterie. */
+.phone body::after { content: ""; position: fixed; inset: 0 0 auto; height: calc(var(--safe-top) + 52px); z-index: 2; pointer-events: none; background: radial-gradient(48% 150px at 18% 0, var(--glow-a), transparent), radial-gradient(44% 130px at 82% 0, var(--glow-b), transparent), var(--bg); --edge: linear-gradient(#000 calc(var(--safe-top) + 22px), transparent); -webkit-mask: var(--edge); mask: var(--edge); }
 .phone .app { padding-bottom: calc(40px + var(--safe-bottom)); }
-.phone dialog { bottom: max(6px, var(--safe-bottom)); }
+.phone dialog { padding-bottom: calc(24px + var(--safe-bottom)); border-end-start-radius: calc(18px + var(--safe-bottom)); border-end-end-radius: calc(18px + var(--safe-bottom)); }
 /* En dessous de 16 px, l'iPhone zoome sur le champ touché. */
 .phone :is(input:not([type=radio]), select) { font-size: 16px; min-height: 42px; }
 .phone .bar-top .icon, .phone .tool, .phone dialog .icon { min-width: 42px; height: 42px; }
@@ -263,6 +263,7 @@ dialog section { display: grid; gap: 10px; padding: 18px 0; border-top: 1px soli
 .phone :is(.icon, .tool, .months select):hover:not(:active) { background: none !important; }
 .phone :is(.btn:not(.primary), input:not([type=radio]), .field select):hover:not(:active, :focus) { background-color: var(--tint) !important; }
 .phone .field { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); }
+.phone .field:has(select) { grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .phone .calendar { position-area: none; inset: 0; margin: auto; width: min(330px, 100vw - 32px); height: fit-content; }
 .phone .cal-days button { height: 42px; }
 
@@ -277,6 +278,8 @@ dialog section { display: grid; gap: 10px; padding: 18px 0; border-top: 1px soli
   .app { padding-inline: 16px; }
   .banner { flex-wrap: wrap; }
   .legend { grid-template-columns: minmax(0, 1fr); gap: 6px; } .legend div { display: flex; justify-content: space-between; }
+  /* Panneau ouvert : aucun bout de texte de la page au-dessus ni au-dessous. */
+  .phone .scrim { --dim: light-dark(rgb(0 0 0 / .1), rgb(0 0 0 / .28)); background: linear-gradient(var(--dim), var(--dim)), linear-gradient(transparent calc(var(--bar) - 20px), var(--bg) calc(var(--bar) - 6px) calc(var(--bar) + 26px), transparent calc(var(--bar) + 60px)), linear-gradient(to top, var(--bg) 60px, transparent 100px); }
   .day { grid-template-columns: 60px minmax(0, 1fr); }
   .item { grid-template-columns: 8px minmax(0, 1fr) 54px; } .hours { grid-column: 2; grid-row: 2; }
 }

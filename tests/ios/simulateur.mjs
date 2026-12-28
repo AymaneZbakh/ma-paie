@@ -56,6 +56,11 @@ try {
   launch(when(`!document.querySelector("#banner").hidden && !document.querySelector("#banner-action").hidden`, `document.querySelector("#banner-action").click();`));
   await until(() => st.attempts.length >= 5, "page de RAM"); shot("4-code");
   await until(() => syncedAt() > last, "roster après le code"); await wait(1500); shot("5-retour");
+
+  // 4. Page défilée, puis panneau ouvert : rien ne doit dépasser autour de la barre et du panneau.
+  st.mode = "ok";
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => document.querySelector("#open-settings").click(), 11000);`));
+  await wait(7000); shot("6-defile"); await wait(8000); shot("7-reglages");
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
