@@ -3,14 +3,15 @@ import { planDays, hhmm } from "./plan.js";
 import { readPdf } from "./pdf.js";
 import { glass } from "./glass.js";
 import { openCalendar } from "./calendar.js";
-import { phone } from "./phone.js";
-if (!phone) import("./menu.js"); // l'iPhone a déjà son menu Couper / Copier / Coller
+import { phone, followNotch } from "./phone.js";
+if (phone) import("./seg.js"); else import("./menu.js"); // l'iPhone a déjà son menu Couper / Copier / Coller
 
 const { invoke } = window.__TAURI__.core;
 const $ = (id) => document.getElementById(id);
 const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const fmt = new Intl.NumberFormat("fr-FR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const money = (n) => fmt.format(n);
+const DOTS = "•••••", amount = (n) => (view.settings.hidden ? DOTS : money(n)); // montants masqués par l'œil de l'iPhone
 const STALE = 60 * 60 * 1000;
 
 let view, current = null, manual = false, signin = false, busy = false, lastTry = 0;
@@ -79,6 +80,12 @@ function renderCounters(keep) {
 
 let shownNet = 0, goal = null, frame = 0, settle = 0;
 function animateNet(target) {
+  if (view.settings.hidden) {
+    cancelAnimationFrame(frame); clearTimeout(settle);
+    goal = null; shownNet = 0;
+    $("net-int").textContent = DOTS; $("net-dec").textContent = " MAD";
+    return;
+  }
   if (target === goal) return; // déjà affiché, ou animation en cours vers ce montant
   goal = target;
   cancelAnimationFrame(frame);
@@ -103,18 +110,20 @@ function animateNet(target) {
 
 function renderPay() {
   const m = month(), r = m.pay, c = m.value;
+  $("eye").setAttribute("aria-pressed", view.settings.hidden);
+  $("eye").setAttribute("aria-label", view.settings.hidden ? "Afficher les montants" : "Masquer les montants");
   $("net-label").textContent = `Net à percevoir, ${m.label.toLowerCase()}`;
   animateNet(r.net);
 
   const share = (n) => (r.brut > 0 ? (Math.max(n, 0) / r.brut) * 100 : 0);
   const parts = [["net", "Net", r.net], ["ir", "Impôt (IR)", r.ir], ["cot", "Cotisations", r.cotisations]];
-  $("bar").innerHTML = parts.map(([k, name, n]) => `<i class="${k}" style="flex-grow:${share(n).toFixed(3)}" title="${name} : ${money(n)} MAD"></i>`).join("");
+  $("bar").innerHTML = parts.map(([k, name, n]) => `<i class="${k}" style="flex-grow:${share(n).toFixed(3)}" title="${name} : ${amount(n)} MAD"></i>`).join("");
   $("bar").setAttribute("aria-label", "Répartition du brut : " + parts.map(([, name, n]) => `${name} ${share(n).toFixed(0)} %`).join(", "));
   $("legend").innerHTML = [["brut", "Brut", r.brut], ...parts.slice(1)].map(([k, name, n]) =>
-    `<div><dt class="${k}">${name}</dt><dd>${money(n)}${k === "brut" ? "" : `<small>${share(n).toFixed(1).replace(".", ",")} %</small>`}</dd></div>`).join("");
+    `<div><dt class="${k}">${name}</dt><dd>${amount(n)}${k === "brut" || view.settings.hidden ? "" : `<small>${share(n).toFixed(1).replace(".", ",")} %</small>`}</dd></div>`).join("");
 
   const over = Math.max(c.blockMin - 2400, 0);
-  const line = (label, n, note = "", cls = "") => `<tr class="${cls}"><th scope="row">${label}${note && `<small>${note}</small>`}</th><td>${money(n)}</td></tr>`;
+  const line = (label, n, note = "", cls = "") => `<tr class="${cls}"><th scope="row">${label}${note && `<small>${note}</small>`}</th><td>${amount(n)}</td></tr>`;
   const opt = (label, n, note) => (n ? line(label, n, note) : "");
   $("slip").innerHTML =
     `<tbody>${line("Salaire de base", r.base)}${opt("Ancienneté", r.anciennete)}` +
@@ -148,17 +157,40 @@ function renderPlan() {
   if (partial) $("partial").textContent = `Le roster reçu commence le ${first}. S'il manque des jours avant, importez le PDF du mois.`;
 }
 
+/** Masquer est immédiat ; réafficher demande Face ID. */
+async function toggleEye() {
+  if (view.settings.hidden) {
+    $("eye").disabled = true;
+    const ok = await invoke("unlock").catch(() => false);
+    $("eye").disabled = false;
+    if (!ok) return;
+  }
+  save({ hidden: !view.settings.hidden }, render);
+  renderPay();
+}
+
 const rel = new Intl.RelativeTimeFormat("fr", { numeric: "auto" });
 function ago(at) {
   const min = Math.round((Date.now() - at) / 60000);
   return min < 1 ? "à l'instant" : min < 60 ? rel.format(-min, "minute") : min < 1440 ? rel.format(-Math.round(min / 60), "hour") : rel.format(-Math.round(min / 1440), "day");
 }
 
+// iPhone : résultat du dernier appui sur Actualiser, affiché un instant à côté du bouton.
+let said = "", sayTimer = 0;
+function say(text) {
+  if (!phone) return;
+  clearTimeout(sayTimer);
+  said = text; renderWhen();
+  if (text) sayTimer = setTimeout(() => say(""), 2400);
+}
+
 function renderWhen() {
   const at = view.syncedAt;
   $("refresh").classList.toggle("busy", busy);
   $("refresh").disabled = busy;
-  $("refresh").querySelector("span").textContent = busy ? "Actualisation" : "Actualiser";
+  $("refresh").querySelector("span").textContent = busy ? "Actualisation" : said || "Actualiser";
+  $("refresh").classList.toggle("said", Boolean(said));
+  $("refresh").classList.toggle("done", said === "À jour");
   if (!at) { $("when").textContent = ""; return; }
   $("when").textContent = "Roster reçu " + ago(at);
   $("when").title = new Date(at).toLocaleString("fr-FR");
@@ -198,17 +230,19 @@ function report(reason, detail) {
 
 async function sync(interactive) {
   if (busy) return;
-  if (!view.account) return report("no-credentials");
-  if (view.account.rejected) return report("bad-credentials");
+  const fail = (reason, detail) => { if (interactive) say("Échec"); report(reason, detail); };
+  if (!view.account) return fail("no-credentials");
+  if (view.account.rejected) return fail("bad-credentials");
   const mine = session;
   busy = true; lastTry = Date.now();
-  banner(); render();
+  say(""); banner(); render();
   const result = await invoke("sync", { interactive }).catch(() => null);
   busy = false;
   if (result) adopt(result.view);
   render();
   if (mine !== session) return view.account ? sync(true) : undefined;
-  if (!result?.ok) return report(result?.reason, result?.detail);
+  if (!result?.ok) return fail(result?.reason, result?.detail);
+  if (interactive) say("À jour");
   if (result.newCrew) banner("Nouveau compte : l'ancienneté et les corrections du précédent ont été effacées. Vérifiez votre profil.", "Réglages", () => openSettings());
 }
 
@@ -371,6 +405,7 @@ async function saveAccount(username, password) {
   catch { return banner(`${phone ? "L'iPhone n'a pas pu protéger" : "Windows n'a pas pu chiffrer"} vos identifiants. Ils n'ont pas été enregistrés.`); }
   session++; signin = false;
   banner(); render();
+  $("scroll").scrollTop = 0; // la page d'accueil a pu défiler sur un petit écran
   sync(true);
 }
 
@@ -444,8 +479,11 @@ on("fer-list", "click", (e) => {
 });
 on("fer-list", "change", (e) => correct(e.target.dataset.holiday, e.target.value));
 
-if (phone) $("w-kept").textContent = "protégés par le Trousseau de cet iPhone";
-else windowButtons();
+if (phone) {
+  $("w-kept").textContent = "protégés par le Trousseau de cet iPhone";
+  $("eye").hidden = false;
+  on("eye", "click", toggleEye);
+} else windowButtons();
 
 function windowButtons() {
   const win = window.__TAURI__.window.getCurrentWindow();
@@ -468,7 +506,8 @@ const comeBack = () => { if (view.account && !view.account.rejected && Date.now(
 addEventListener("focus", comeBack);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) comeBack(); });
 
-glass(document.querySelector(".bar-top"));
+const measureBar = glass(document.querySelector(".bar-top"));
 adopt(await invoke("load"));
 render();
+if (phone) followNotch(measureBar);
 if (view.account) sync(false);

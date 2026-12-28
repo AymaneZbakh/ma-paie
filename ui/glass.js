@@ -24,7 +24,7 @@ function lensMap(width, height, radius) {
   return canvas.toDataURL();
 }
 
-/** Tient la lentille à la taille de `el`, et publie sa hauteur dans la variable CSS --bar. */
+/** Tient la lentille à la taille de `el`, et publie sa hauteur dans la variable CSS --bar. Rend la fonction qui remesure. */
 export function glass(el) {
   const map = document.querySelector("#lens-map");
   document.querySelector("#lens-shift").setAttribute("scale", STRENGTH);
@@ -42,4 +42,5 @@ export function glass(el) {
   };
   new ResizeObserver(fit).observe(el);
   fit();
+  return fit;
 }

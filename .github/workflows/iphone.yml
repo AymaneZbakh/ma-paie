@@ -32,6 +32,7 @@ jobs:
           plist=$(ls src-tauri/gen/apple/*_iOS/Info.plist)
           plutil -replace CFBundleDevelopmentRegion -string fr "$plist"
           plutil -replace CFBundleLocalizations -json '["fr"]' "$plist"
+          plutil -replace NSFaceIDUsageDescription -string "Face ID protège l'affichage de vos montants." "$plist"
           plutil -replace ITSAppUsesNonExemptEncryption -bool false "$plist"
       - name: App de test pour le simulateur
         # Signée « pour ce Mac » : sans signature, iOS refuse le Trousseau. Le faux portail est en http, sur ce Mac.

@@ -3,6 +3,8 @@ pub mod app;
 mod iphone;
 #[cfg(target_os = "ios")]
 mod tabs;
+#[cfg(target_os = "ios")]
+mod faceid;
 #[cfg(not(target_os = "ios"))]
 mod pc;
 pub mod holidays;

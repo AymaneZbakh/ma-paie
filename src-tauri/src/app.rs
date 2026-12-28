@@ -79,7 +79,7 @@ impl Core {
         let other = lib.portal.as_ref().is_some_and(|p| !p.raw.crew_id.is_empty() && !raw.crew_id.is_empty() && p.raw.crew_id != raw.crew_id);
         if other {
             let old = self.settings();
-            self.store.write("reglages.json", &Settings { holidays: old.holidays, theme: old.theme, ..Settings::default() }).map_err(text)?;
+            self.store.write("reglages.json", &Settings { holidays: old.holidays, theme: old.theme, hidden: old.hidden, ..Settings::default() }).map_err(text)?;
             lib.pdfs.clear();
             self.store.write("roster.json", &lib).map_err(text)?;
         }
@@ -220,12 +220,18 @@ fn tabs(app: AppHandle, selected: Option<String>, theme: Option<String>) {
     screen::tabs(&app, selected, theme);
 }
 
+/// Face ID avant de réafficher les montants.
+#[tauri::command]
+async fn unlock() -> bool {
+    screen::unlock().await
+}
+
 /* ---------- Démarrage ---------- */
 
 #[cfg_attr(target_os = "ios", tauri::mobile_entry_point)]
 pub fn run() {
     screen::setup(tauri::Builder::default())
-        .invoke_handler(tauri::generate_handler![load, save_settings, save_account, forget_account, sync, check_holidays, import_json, import_pdf, tabs])
+        .invoke_handler(tauri::generate_handler![load, save_settings, save_account, forget_account, sync, check_holidays, import_json, import_pdf, tabs, unlock])
         .setup(|app| {
             let data = match dev("MA_PAIE_DATA") { Some(d) => d.into(), None => app.path().app_data_dir()? };
             let core = Core { store: Store::new(data.clone())?, portal: Mutex::new(Arc::new(Portal::new(urls()))), syncing: Default::default(), data: data.clone(), signing_in: Default::default() };

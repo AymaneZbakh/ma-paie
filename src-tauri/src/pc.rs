@@ -52,6 +52,11 @@ pub fn open(app: &AppHandle, data: &Path, chosen: Option<Theme>) -> tauri::Resul
 /// La session de la fenêtre de connexion est un dossier, effacé par `Core::close_session`.
 pub fn forget_session(_: &AppHandle) {}
 
+/// L'œil qui masque les montants n'existe que sur iPhone.
+pub async fn unlock() -> bool {
+    true
+}
+
 /// Windows garde ses boutons dans la barre du haut.
 pub fn tabs(_: &AppHandle, _: Option<String>, _: Option<String>) {}
 

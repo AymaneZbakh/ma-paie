@@ -65,6 +65,22 @@ try {
 
   // 5. Appui sur « Planning » transmis par la barre d'iOS elle-même.
   web.env.MA_PAIE_TAP = "1"; launch(); await wait(6000); shot("10-planning");
+
+  // 6. Hauteur de l'encoche connue après le premier affichage, comme sur un vrai iPhone : barre, verre et page suivent.
+  delete web.env.MA_PAIE_TAP;
+  launch(`document.documentElement.style.setProperty("--safe-top", "0px"); ` + when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.documentElement.style.removeProperty("--safe-top"), 1500);`));
+  await wait(6000); shot("11-encoche");
+
+  // 7. Montants masqués, puis demande de Face ID. Personne ne peut y répondre ici : ils doivent rester masqués.
+  simctl(["spawn", "booted", "notifyutil", "-s", "com.apple.BiometricKit.enrollmentChanged", "1"]);
+  simctl(["spawn", "booted", "notifyutil", "-p", "com.apple.BiometricKit.enrollmentChanged"]);
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.querySelector("#eye").click(), 2000); setTimeout(() => document.querySelector("#eye").click(), 8000);`));
+  await wait(6000); shot("12-masque"); await wait(6000); shot("13-face-id");
+  assert.equal(JSON.parse(readFileSync(file("reglages.json"))).hidden, true);
+
+  // 8. Le curseur d'un sélecteur, en loupe comme sous le doigt.
+  launch(when(`!document.querySelector("#app").hidden`, `maPaieTab("reglages"); setTimeout(() => { const s = document.querySelector("[data-seg=role]"); s.classList.add("held"); s.style.setProperty("--at", 0.6); }, 1500);`));
+  await wait(6000); shot("14-loupe");
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);

@@ -47,12 +47,14 @@ pub struct Settings {
     pub holidays: BTreeMap<String, String>,
     /// "light", "dark" ou "auto".
     pub theme: String,
+    /// Montants masqués par l'œil de l'iPhone.
+    pub hidden: bool,
 }
 impl Default for Settings {
     fn default() -> Self {
         Self {
             role: None, long_haul: None, anc: 1, poste: PerRole::default(), rate: PerRole::default(), special: PerRole::default(),
-            frais: None, months: BTreeMap::new(), holidays: BTreeMap::new(), theme: "auto".into(),
+            frais: None, months: BTreeMap::new(), holidays: BTreeMap::new(), theme: "auto".into(), hidden: false,
         }
     }
 }

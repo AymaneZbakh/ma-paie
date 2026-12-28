@@ -65,6 +65,8 @@ fn allow_system_glass(webview: *mut std::ffi::c_void) {
     }
 }
 
+pub use crate::faceid::unlock;
+
 /// Onglet choisi dans l'interface, ou rien pour cacher la barre d'onglets.
 pub fn tabs(app: &AppHandle, selected: Option<String>, theme: Option<String>) {
     crate::tabs::show(app, selected, theme);

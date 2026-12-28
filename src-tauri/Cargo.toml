@@ -1,6 +1,6 @@
 [package]
 name = "ma-paie"
-version = "1.8.0"
+version = "1.9.0"
 description = "Calcul du salaire net à partir du roster équipage"
 edition = "2021"
 
@@ -33,6 +33,7 @@ objc2 = "0.6"
 block2 = "0.6"
 objc2-foundation = "0.3"
 objc2-ui-kit = "0.3"
+objc2-local-authentication = "0.3"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }
