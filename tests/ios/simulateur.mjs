@@ -40,7 +40,20 @@ const file = (name) => join(data, "Library/Application Support", ID, name);
 const when = (test, action) => `(() => { const t = setInterval(() => { if (${test}) { clearInterval(t); ${action} } }, 200); })()`;
 const SIGN_IN = when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`);
 const MENU = (item) => `tell application "System Events" to tell process "Simulator" to click menu item "${item}" of menu "Device" of menu bar 1`;
-const rotate = (way) => { try { execFileSync("osascript", ["-e", 'tell application "Simulator" to activate', "-e", "delay 1", "-e", MENU(way)], { encoding: "utf8", timeout: 60000 }); console.log("Tourné :", way); } catch (e) { console.log("Rotation refusée :", String(e.stderr || e).slice(0, 400)); } };
+/** Tourne l'iPad par le menu du simulateur ; si le Mac le refuse, par ses réglages, au prix d'un redémarrage. */
+async function rotate(way) {
+  const flat = way === "Rotate Left";
+  try {
+    execFileSync("osascript", ["-e", 'tell application "Simulator" to activate', "-e", "delay 1", "-e", MENU(way)], { encoding: "utf8", timeout: 60000 });
+    return console.log("Tourné :", way);
+  } catch (e) { console.log("Rotation refusée :", String(e.stderr ?? e.message).trim()); }
+  try { execFileSync("killall", ["Simulator"]); } catch { /* pas ouvert */ }
+  await wait(3000);
+  execFileSync("defaults", ["write", "com.apple.iphonesimulator", "DevicePreferences", "-dict-add", tablet.udid,
+    `<dict><key>SimulatorWindowOrientation</key><string>${flat ? "LandscapeLeft" : "Portrait"}</string><key>SimulatorWindowRotationAngle</key><real>${flat ? 90 : 0}</real></dict>`]);
+  try { simctl(["boot", tablet.udid]); } catch { /* encore allumé */ }
+  simctl(["bootstatus", tablet.udid]); execFileSync("open", ["-a", "Simulator"]); await wait(8000); launch(); await wait(6000);
+}
 const syncedAt = () => (existsSync(file("roster.json")) ? JSON.parse(readFileSync(file("roster.json"))).portal?.synced_at ?? 0 : 0);
 
 try {
@@ -48,9 +61,9 @@ try {
   launch(SIGN_IN);
   // Une image vide pèse environ 75 ko : on attend que l'accueil soit dessiné. Le moteur web démarre à froid, et
   // certains Mac de GitHub sont très lents : 11 s d'ordinaire, plus de 30 s déjà vu.
-  const start = Date.now(), drawn = () => { shot("1-connexion"); return statSync(join(OUT, "1-connexion.png")).size > 110000; };
+  const opened = Date.now(), drawn = () => { shot("1-connexion"); return statSync(join(OUT, "1-connexion.png")).size > 110000; };
   await until(drawn, "écran d'accueil", 150000); await wait(3500); drawn(); // une notification d'iOS peut passer devant
-  console.log(`Accueil affiché en ${((Date.now() - start) / 1000).toFixed(1)} s`);
+  console.log(`Accueil affiché en ${((Date.now() - opened) / 1000).toFixed(1)} s`);
   await until(() => syncedAt() > 0, "premier roster"); await wait(1500); shot("2-paie");
   assert.deepEqual(st.attempts, [["pilote@exemple.test", PASS]]);
   assert.ok(!readFileSync(file("compte.json"), "utf8").includes("pilote")); // rien de lisible dans le fichier
@@ -99,13 +112,13 @@ try {
   simctl(["shutdown", phone.udid]); start(tablet); data = simctl(["get_app_container", "booted", ID, "data"]).trim();
   execFileSync("open", ["-a", "Simulator"]); st.sessions.clear();
   launch(SIGN_IN); await until(() => syncedAt() > 0, "roster sur iPad", 150000); await wait(2500); shot("20-ipad-portrait");
-  rotate("Rotate Left"); await wait(4000); shot("21-ipad-tourne");
+  await rotate("Rotate Left"); await wait(4000); shot("21-ipad-tourne");
   launch(); await wait(8000); shot("22-ipad-paysage");
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 2500); setTimeout(() => maPaieTab("reglages"), 9000);`));
   await wait(8000); shot("23-ipad-feries"); await wait(6000); shot("24-ipad-reglages");
   // Le même iPad sans la correction, pour savoir si le défaut est bien celui-là.
   web.env.MA_PAIE_SANS_REDESSIN = "1"; launch(); await wait(8000); shot("25-ipad-sans-paysage");
-  rotate("Rotate Right"); await wait(3000); launch(); await wait(8000); rotate("Rotate Left"); await wait(4000); shot("26-ipad-sans-tourne");
+  await rotate("Rotate Right"); await wait(3000); launch(); await wait(8000); await rotate("Rotate Left"); await wait(4000); shot("26-ipad-sans-tourne");
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
