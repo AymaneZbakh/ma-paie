@@ -45,7 +45,11 @@ pub fn open(app: &AppHandle, _: &Path, _: Option<Theme>) -> tauri::Result<()> {
         .on_page_load(|w, p| if p.event() == PageLoadEvent::Finished { loaded(w, p.url().clone()) })
         .build()?;
     // Sur le fil principal, donc avant que la page ait pu se charger.
-    window.with_webview(|w| allow_system_glass(w.inner()))
+    let handle = app.clone();
+    window.with_webview(move |w| {
+        allow_system_glass(w.inner());
+        crate::tabs::attach(&handle, w.inner());
+    })
 }
 
 /// Ouvre à l'interface le vrai Liquid Glass d'iOS 26 (`-apple-visual-effect`). Réglage non documenté par Apple :
@@ -59,6 +63,11 @@ fn allow_system_glass(webview: *mut std::ffi::c_void) {
             let _: () = msg_send![view, _setUseSystemAppearance: true];
         }
     }
+}
+
+/// Onglet choisi dans l'interface, ou rien pour cacher la barre d'onglets.
+pub fn tabs(app: &AppHandle, selected: Option<String>, theme: Option<String>) {
+    crate::tabs::show(app, selected, theme);
 }
 
 fn go_home(app: &AppHandle) {
@@ -98,6 +107,7 @@ fn loaded(w: WebviewWindow, url: Url) {
         }
         return;
     }
+    tabs(w.app_handle(), None, None);
     let core = w.state::<Core>();
     let portal = core.portal();
     let mut signing_in = core.signing_in.lock().unwrap();

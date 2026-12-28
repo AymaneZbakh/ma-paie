@@ -52,6 +52,9 @@ pub fn open(app: &AppHandle, data: &Path, chosen: Option<Theme>) -> tauri::Resul
 /// La session de la fenêtre de connexion est un dossier, effacé par `Core::close_session`.
 pub fn forget_session(_: &AppHandle) {}
 
+/// Windows garde ses boutons dans la barre du haut.
+pub fn tabs(_: &AppHandle, _: Option<String>, _: Option<String>) {}
+
 enum Event {
     Loaded(reqwest::Url),
     Closed,

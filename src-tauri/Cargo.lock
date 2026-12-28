@@ -2063,12 +2063,15 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "ma-paie"
-version = "1.7.0"
+version = "1.8.0"
 dependencies = [
  "base64 0.22.1",
+ "block2",
  "chrono",
  "chrono-tz",
  "objc2",
+ "objc2-foundation",
+ "objc2-ui-kit",
  "reqwest 0.12.28",
  "scraper",
  "security-framework",
@@ -2419,6 +2422,7 @@ checksum = "e3e0adef53c21f888deb4fa59fc59f7eb17404926ee8a6f59f5df0fd7f9f3272"
 dependencies = [
  "bitflags",
  "block2",
+ "libc",
  "objc2",
  "objc2-core-foundation",
 ]

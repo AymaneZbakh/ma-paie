@@ -50,6 +50,7 @@ function render() {
   $("manual").textContent = hasRoster() ? "Retour à ma paie" : "Calculer à la main";
   if (!welcome) { renderMonths(); renderCounters(); renderPay(); renderPlan(); }
   renderWhen();
+  if (phone) syncTabs(welcome ? null : tab);
 }
 
 let shownMonths = "";
@@ -242,13 +243,37 @@ function openPanel(id) {
 for (const [id, opener] of Object.entries(PANELS)) $(id).addEventListener("close", () => {
   if (Object.keys(PANELS).some((p) => $(p).open)) return; // l'autre panneau a pris la place
   $("scrim").hidden = true; $("scroll").inert = false;
+  if (PANEL_OF[tab]) return showTab("paie");
   if (!signin) $(opener).focus();
 });
 /** Menu déroulant, calendrier ou menu du clic droit ouvert. Safari ne connaît pas toujours `select:open`. */
 const popupOpen = () => { try { return document.querySelector("select:open, :popover-open"); } catch { return document.querySelector(":popover-open"); } };
 // Échap ferme d'abord le menu ou le calendrier ouvert, puis le panneau.
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !popupOpen()) closePanels(); }, true);
-const openSettings = () => { renderSettings(); openPanel("settings"); };
+const openSettings = () => { if (phone) return showTab("reglages"); renderSettings(); openPanel("settings"); };
+
+/* ---------- Onglets de l'iPhone ---------- */
+
+// La barre du bas est celle d'iOS (tabs.rs) : elle appelle `maPaieTab`, et l'interface lui dit quoi montrer.
+const PANEL_OF = { feries: "feries", reglages: "settings" }; // onglet -> panneau, affiché en page entière
+const scrolled = {};
+let tab = "paie", sentTabs = "";
+if (phone) { document.documentElement.dataset.tab = tab; window.maPaieTab = showTab; }
+
+function showTab(name) {
+  if (name === tab) return ($(PANEL_OF[tab]) ?? $("scroll")).scrollTo({ top: 0, behavior: "smooth" });
+  scrolled[tab] = $("scroll").scrollTop;
+  document.documentElement.dataset.tab = tab = name;
+  if (name === "reglages") { renderSettings(); openPanel("settings"); }
+  else if (name === "feries") openFeries();
+  else { closePanels(); $("scroll").scrollTop = scrolled[name] ?? 0; }
+  syncTabs(name);
+}
+
+function syncTabs(selected) {
+  const args = { selected, theme: view.settings.theme }, now = JSON.stringify(args);
+  if (now !== sentTabs) { sentTabs = now; invoke("tabs", args).catch(() => {}); }
+}
 
 /** `keep` : identifiant du champ en cours de frappe, à ne pas réécrire. */
 function renderSettings(keep) {
@@ -331,6 +356,7 @@ function correct(key, date) {
 
 function signIn() {
   signin = true;
+  if (phone) showTab("paie");
   closePanels();
   $("scrim").hidden = true; $("scroll").inert = false;
   banner(); render();

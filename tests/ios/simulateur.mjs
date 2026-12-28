@@ -47,7 +47,7 @@ try {
 
   // 2. Relancée : le compte est retrouvé dans le Trousseau, le roster arrive seul.
   let last = syncedAt(); st.sessions.clear();
-  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => document.querySelector("#open-feries").click(), 2500);`));
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 2500);`));
   await until(() => syncedAt() > last, "roster à la réouverture"); assert.equal(st.attempts.length, 2);
   await wait(4500); shot("3-feries"); assert.equal(st.checks.length, 1);
 
@@ -57,11 +57,14 @@ try {
   await until(() => st.attempts.length >= 5, "page de RAM"); shot("4-code");
   await until(() => syncedAt() > last, "roster après le code"); await wait(1500); shot("5-retour");
 
-  // 4. Page défilée, puis panneau ouvert : rien ne doit dépasser autour de la barre et du panneau.
+  // 4. Les quatre onglets, page défilée comprise, puis le mode sombre.
   st.mode = "ok";
-  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => document.querySelector("#open-settings").click(), 11000);`));
-  await wait(7000); shot("6-defile"); await wait(8000); shot("7-reglages");
-  simctl(["ui", "booted", "appearance", "dark"]); await wait(2500); shot("8-sombre"); simctl(["ui", "booted", "appearance", "light"]);
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => maPaieTab("feries"), 11000); setTimeout(() => maPaieTab("reglages"), 18000);`));
+  await wait(7000); shot("6-paie"); await wait(8000); shot("7-feries"); await wait(7000); shot("8-reglages");
+  simctl(["ui", "booted", "appearance", "dark"]); await wait(2500); shot("9-sombre"); simctl(["ui", "booted", "appearance", "light"]);
+
+  // 5. Appui sur « Planning » transmis par la barre d'iOS elle-même.
+  web.env.MA_PAIE_TAP = "1"; launch(); await wait(6000); shot("10-planning");
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);

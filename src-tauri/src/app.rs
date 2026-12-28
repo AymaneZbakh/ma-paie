@@ -214,12 +214,18 @@ pub(crate) fn prefill(login: &reqwest::Url, c: &Credentials) -> String {
     )
 }
 
+/// Barre d'onglets native de l'iPhone ; sans effet sur Windows.
+#[tauri::command]
+fn tabs(app: AppHandle, selected: Option<String>, theme: Option<String>) {
+    screen::tabs(&app, selected, theme);
+}
+
 /* ---------- Démarrage ---------- */
 
 #[cfg_attr(target_os = "ios", tauri::mobile_entry_point)]
 pub fn run() {
     screen::setup(tauri::Builder::default())
-        .invoke_handler(tauri::generate_handler![load, save_settings, save_account, forget_account, sync, check_holidays, import_json, import_pdf])
+        .invoke_handler(tauri::generate_handler![load, save_settings, save_account, forget_account, sync, check_holidays, import_json, import_pdf, tabs])
         .setup(|app| {
             let data = match dev("MA_PAIE_DATA") { Some(d) => d.into(), None => app.path().app_data_dir()? };
             let core = Core { store: Store::new(data.clone())?, portal: Mutex::new(Arc::new(Portal::new(urls()))), syncing: Default::default(), data: data.clone(), signing_in: Default::default() };
