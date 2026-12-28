@@ -38,9 +38,10 @@ const syncedAt = () => (existsSync(file("roster.json")) ? JSON.parse(readFileSyn
 try {
   // 1. Premier lancement et connexion.
   launch(when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`));
-  // Une image vide pèse environ 75 ko : on attend que l'accueil soit dessiné.
+  // Une image vide pèse environ 75 ko : on attend que l'accueil soit dessiné. Le moteur web démarre à froid, et
+  // certains Mac de GitHub sont très lents : 11 s d'ordinaire, plus de 30 s déjà vu.
   const start = Date.now(), drawn = () => { shot("1-connexion"); return statSync(join(OUT, "1-connexion.png")).size > 110000; };
-  await until(drawn, "écran d'accueil", 30000); await wait(3500); drawn(); // une notification d'iOS peut passer devant
+  await until(drawn, "écran d'accueil", 150000); await wait(3500); drawn(); // une notification d'iOS peut passer devant
   console.log(`Accueil affiché en ${((Date.now() - start) / 1000).toFixed(1)} s`);
   await until(() => syncedAt() > 0, "premier roster"); await wait(1500); shot("2-paie");
   assert.deepEqual(st.attempts, [["pilote@exemple.test", PASS]]);
@@ -87,6 +88,6 @@ try {
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
-  try { console.log(simctl(["spawn", "booted", "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'process == "Ma Paie"']).split("\n").filter((l) => /error|fault|panic|denied|keychain|SecItem/i.test(l)).slice(-40).join("\n")); } catch { /* journal indisponible */ }
+  try { console.log(simctl(["spawn", "booted", "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'process == "Ma Paie" OR process BEGINSWITH "com.apple.WebKit"']).split("\n").filter((l) => /error|fault|panic|denied|keychain|SecItem/i.test(l)).slice(-60).join("\n")); } catch { /* journal indisponible */ }
   throw e;
 } finally { web.close(); }
