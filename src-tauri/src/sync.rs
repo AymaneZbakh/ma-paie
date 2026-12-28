@@ -24,6 +24,16 @@ impl Urls {
     pub fn is_portal(&self, u: &Url) -> bool {
         u.origin() == self.roster.origin()
     }
+    /// Ce cookie du navigateur accompagne-t-il une demande de roster ? Il peut viser le site ou son domaine parent.
+    #[cfg_attr(not(any(target_os = "ios", test)), allow(dead_code))]
+    pub fn takes_cookie(&self, domain: Option<&str>, path: Option<&str>) -> bool {
+        let (Some(host), Some(domain)) = (self.roster.host_str(), domain) else { return false };
+        let domain = domain.trim_start_matches('.').to_ascii_lowercase();
+        let path = path.unwrap_or("/");
+        let site = host == domain || (self.roster.domain().is_some() && !domain.is_empty() && host.ends_with(&format!(".{domain}")));
+        let rest = self.roster.path().strip_prefix(path);
+        site && rest.is_some_and(|r| r.is_empty() || path.ends_with('/') || r.starts_with('/'))
+    }
     pub fn is_login(&self, u: &Url) -> bool {
         u.origin() == self.login.origin()
     }
@@ -193,6 +203,21 @@ mod tests {
 
     fn page(url: &str, body: &str) -> Page {
         Page { url: Url::parse(url).unwrap(), body: body.into() }
+    }
+
+    #[test]
+    fn choisit_les_cookies_du_portail() {
+        let ram = Urls::production();
+        for (domain, path) in [("crewaccess.ram.jepphost.com", "/"), (".jepphost.com", "/access"), ("ram.jepphost.com", "/access/")] {
+            assert!(ram.takes_cookie(Some(domain), Some(path)), "{domain} {path}");
+        }
+        for (domain, path) in [("adfs.royalairmaroc.com", "/"), ("autre.ram.jepphost.com", "/"), ("host.com", "/"), ("", "/"), (".jepphost.com", "/acc"), (".jepphost.com", "/admin")] {
+            assert!(!ram.takes_cookie(Some(domain), Some(path)), "{domain} {path}");
+        }
+        assert!(!ram.takes_cookie(None, None));
+        let local = Urls { roster: Url::parse("http://127.0.0.1:81/roster").unwrap(), login: ram.login };
+        assert!(local.takes_cookie(Some("127.0.0.1"), Some("/")));
+        assert!(!local.takes_cookie(Some("0.0.1"), Some("/")));
     }
 
     #[test]

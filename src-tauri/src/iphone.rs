@@ -103,9 +103,10 @@ fn loaded(w: WebviewWindow, url: Url) {
     drop(signing_in);
     let w = w.clone();
     tauri::async_runtime::spawn(async move {
-        let (reader, at) = (w.clone(), portal.urls.roster.clone());
-        let cookies = tauri::async_runtime::spawn_blocking(move || reader.cookies_for_url(at)).await;
-        for c in cookies.ok().and_then(Result::ok).unwrap_or_default() {
+        // `cookies_for_url` ignore ici les cookies posés pour le domaine parent : le tri est fait par l'app.
+        let reader = w.clone();
+        let cookies = tauri::async_runtime::spawn_blocking(move || reader.cookies()).await;
+        for c in cookies.ok().and_then(Result::ok).unwrap_or_default().iter().filter(|c| portal.urls.takes_cookie(c.domain(), c.path())) {
             portal.add_cookie(c.name(), c.value());
         }
         if matches!(portal.try_roster().await, Ok(Some(_))) {

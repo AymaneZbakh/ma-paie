@@ -53,6 +53,7 @@ jobs:
           fi
           node tests/ios/simulateur.mjs essai.app
       - name: App pour l'iPhone
+        if: ${{ !cancelled() }}
         run: |
           npx tauri ios build --no-sign --ci
           mkdir -p sortie/Payload

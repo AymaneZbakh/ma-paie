@@ -2,7 +2,7 @@
 // la connexion, la mémoire du compte et l'étape supplémentaire de RAM. Usage : node simulateur.mjs "Ma Paie.app"
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fakePortal } from "../e2e/fake-portal.js";
 import { makeRoster } from "../fixtures/roster.js";
@@ -38,7 +38,9 @@ const syncedAt = () => (existsSync(file("roster.json")) ? JSON.parse(readFileSyn
 try {
   // 1. Premier lancement et connexion.
   launch(when(`!document.querySelector("#welcome").hidden`, `setTimeout(() => { const set = (id, v) => { document.getElementById(id).value = v; }; set("w-user", "pilote@exemple.test"); set("w-pass", ${JSON.stringify(PASS)}); document.getElementById("welcome-form").requestSubmit(); }, 6000);`));
-  await wait(5000); shot("1-connexion");
+  // Une image vide pèse environ 75 ko : on attend que l'accueil soit dessiné.
+  const start = Date.now(), drawn = () => { shot("1-connexion"); return statSync(join(OUT, "1-connexion.png")).size > 110000; };
+  await until(drawn, "écran d'accueil", 30000); console.log(`Accueil affiché en ${((Date.now() - start) / 1000).toFixed(1)} s`);
   await until(() => syncedAt() > 0, "premier roster"); await wait(1500); shot("2-paie");
   assert.deepEqual(st.attempts, [["pilote@exemple.test", PASS]]);
   assert.ok(!readFileSync(file("compte.json"), "utf8").includes("pilote")); // rien de lisible dans le fichier
