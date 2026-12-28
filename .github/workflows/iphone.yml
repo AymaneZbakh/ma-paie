@@ -51,6 +51,7 @@ jobs:
             plutil -convert xml1 -o droits.plist droits.json
             codesign --force --sign - --entitlements droits.plist essai.app; echo "Droits : posés ici"
           fi
+          ls -d /Applications/Xcode*; xcrun simctl list runtimes
           node tests/ios/simulateur.mjs essai.app
       - name: App pour l'iPhone
         if: ${{ !cancelled() }}

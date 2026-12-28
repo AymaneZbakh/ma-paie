@@ -1,6 +1,6 @@
 [package]
 name = "ma-paie"
-version = "1.6.1"
+version = "1.7.0"
 description = "Calcul du salaire net à partir du roster équipage"
 edition = "2021"
 
@@ -29,6 +29,7 @@ windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Securit
 
 [target.'cfg(target_os = "ios")'.dependencies]
 security-framework = "3.7"
+objc2 = "0.6"
 
 [dev-dependencies]
 tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util"] }

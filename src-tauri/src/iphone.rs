@@ -28,7 +28,7 @@ pub fn setup(builder: Builder<Wry>) -> Builder<Wry> {
 
 pub fn open(app: &AppHandle, _: &Path, _: Option<Theme>) -> tauri::Result<()> {
     let handle = app.clone();
-    WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
+    let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
         .on_navigation(move |u| {
             if is_app(u) {
                 return true;
@@ -44,7 +44,21 @@ pub fn open(app: &AppHandle, _: &Path, _: Option<Theme>) -> tauri::Result<()> {
         })
         .on_page_load(|w, p| if p.event() == PageLoadEvent::Finished { loaded(w, p.url().clone()) })
         .build()?;
-    Ok(())
+    // Sur le fil principal, donc avant que la page ait pu se charger.
+    window.with_webview(|w| allow_system_glass(w.inner()))
+}
+
+/// Ouvre à l'interface le vrai Liquid Glass d'iOS 26 (`-apple-visual-effect`). Réglage non documenté par Apple :
+/// s'il manque, l'interface garde son propre verre.
+fn allow_system_glass(webview: *mut std::ffi::c_void) {
+    use objc2::{msg_send, runtime::AnyObject, sel};
+    // Tauri donne ici sa vue web, vivante pendant l'appel.
+    let Some(view) = (unsafe { webview.cast::<AnyObject>().as_ref() }) else { return };
+    unsafe {
+        if msg_send![view, respondsToSelector: sel!(_setUseSystemAppearance:)] {
+            let _: () = msg_send![view, _setUseSystemAppearance: true];
+        }
+    }
 }
 
 fn go_home(app: &AppHandle) {

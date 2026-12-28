@@ -61,6 +61,7 @@ try {
   st.mode = "ok";
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => document.querySelector("#open-settings").click(), 11000);`));
   await wait(7000); shot("6-defile"); await wait(8000); shot("7-reglages");
+  simctl(["ui", "booted", "appearance", "dark"]); await wait(2500); shot("8-sombre"); simctl(["ui", "booted", "appearance", "light"]);
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
