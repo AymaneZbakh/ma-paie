@@ -4,7 +4,7 @@ use crate::app::dev;
 use block2::RcBlock;
 use objc2::{define_class, msg_send, rc::Retained, runtime::ProtocolObject, DefinedClass, MainThreadMarker, MainThreadOnly};
 use objc2_foundation::{NSArray, NSObject, NSObjectProtocol, NSString};
-use objc2_ui_kit::{NSLayoutConstraint, UIColor, UIImage, UIImageSymbolConfiguration, UIMutableTraits, UITabBar, UITabBarDelegate, UITabBarItem, UITraitCollection, UIUserInterfaceSizeClass, UIUserInterfaceStyle, UIView};
+use objc2_ui_kit::{NSLayoutConstraint, UIColor, UIDevice, UIImage, UIImageSymbolConfiguration, UIMutableTraits, UITabBar, UITabBarDelegate, UITabBarItem, UITraitCollection, UIUserInterfaceIdiom, UIUserInterfaceSizeClass, UIUserInterfaceStyle, UIView};
 use std::{cell::RefCell, ptr::NonNull};
 use tauri::{AppHandle, Manager};
 
@@ -73,6 +73,10 @@ pub fn attach(app: &AppHandle, webview: *mut std::ffi::c_void) {
     unsafe { view.setTintColor(Some(&red())) };
     // Sur iPad, iOS mettrait le texte à côté des icônes : on lui demande la présentation de l'iPhone, texte dessous.
     view.traitOverrides().setHorizontalSizeClass(UIUserInterfaceSizeClass::Compact);
+    let ipad = UIDevice::currentDevice(main).userInterfaceIdiom() == UIUserInterfaceIdiom::Pad;
+    // Réservé aux tests en simulateur : autres façons d'obtenir la barre de l'iPhone, pour les comparer.
+    let way = dev("MA_PAIE_BARRE").unwrap_or_default();
+    if ipad && way.contains("iphone") { view.traitOverrides().setUserInterfaceIdiom(UIUserInterfaceIdiom::Phone); }
     view.setHidden(true);
     view.setTranslatesAutoresizingMaskIntoConstraints(false);
     host.addSubview(&view);
@@ -85,6 +89,10 @@ pub fn attach(app: &AppHandle, webview: *mut std::ffi::c_void) {
         view.centerXAnchor().constraintEqualToAnchor(&host.centerXAnchor()),
         view.bottomAnchor().constraintEqualToAnchor(&host.bottomAnchor()),
     ]), main);
+    // iOS garde sur iPad la hauteur prévue pour un texte à côté des icônes : dessous, il les recouvrirait.
+    if ipad && !way.contains("libre") {
+        view.topAnchor().constraintEqualToAnchor_constant(&host.safeAreaLayoutGuide().bottomAnchor(), -62.0).setActive(true);
+    }
     BAR.set(Some(Bar { view, host, taps }));
 }
 
@@ -101,6 +109,13 @@ pub fn show(app: &AppHandle, selected: Option<String>, theme: Option<String>) {
         // Après un appui, iOS a déjà choisi l'onglet : ne pas couper son animation.
         if bar.view.selectedItem().map(|i| i.tag()) != item.as_ref().map(|i| i.tag()) {
             bar.view.setSelectedItem(item.as_deref());
+        }
+        // Réservé aux tests : le détail de la barre, telle qu'iOS l'a placée.
+        #[cfg(debug_assertions)]
+        if let Some(path) = dev("MA_PAIE_PLAN") {
+            bar.host.layoutIfNeeded();
+            let text: Retained<NSString> = unsafe { msg_send![&*bar.view, recursiveDescription] };
+            let _ = std::fs::write(path, text.to_string());
         }
         // Réservé aux tests en simulateur, qui ne savent pas toucher l'écran : appui sur « Planning ».
         if at == Some(0) && dev("MA_PAIE_TAP").is_some() {

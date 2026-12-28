@@ -67,7 +67,7 @@ jobs:
       - name: Résultat dans la branche « sortie »
         if: always()
         run: |
-          mkdir -p envoi && cp sortie/*.ipa captures/*.png envoi/ 2>/dev/null || true
+          mkdir -p envoi && cp sortie/*.ipa captures/*.png captures/*.txt envoi/ 2>/dev/null || true
           cd envoi && git init -q -b sortie && git config user.name "Ma Paie" && git config user.email "ma-paie@users.noreply.github.com"
           echo "${{ github.run_id }} ${{ job.status }}" > resultat.txt
           git add -A && git commit -qm "Construction ${{ github.run_number }}"

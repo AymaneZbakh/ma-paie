@@ -116,9 +116,11 @@ try {
   launch(); await wait(8000); shot("22-ipad-paysage");
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 1500); setTimeout(() => maPaieTab("reglages"), 10500);`));
   await wait(9000); shot("23-ipad-feries"); await wait(8000); shot("24-ipad-reglages");
-  // Le même iPad sans la correction, pour savoir si le défaut est bien celui-là.
-  web.env.MA_PAIE_SANS_REDESSIN = "1"; launch(); await wait(8000); shot("25-ipad-sans-paysage");
-  await rotate("Rotate Right"); await wait(3000); launch(); await wait(8000); await rotate("Rotate Left"); await wait(4000); shot("26-ipad-sans-tourne");
+  // La barre du bas telle qu'elle est livrée (vide), puis les autres façons de la placer.
+  for (const [name, way] of [["livree", ""], ["sans", "libre"], ["iphone", "iphone"], ["iphone-libre", "iphone libre"]]) {
+    web.env.MA_PAIE_BARRE = way; web.env.MA_PAIE_PLAN = join(process.cwd(), OUT, `barre-${name}.txt`);
+    launch(); await wait(8000); shot(`25-barre-${name}`);
+  }
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);

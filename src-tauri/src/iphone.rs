@@ -56,9 +56,6 @@ pub fn open(app: &AppHandle, _: &Path, _: Option<Theme>) -> tauri::Result<()> {
 /// iPad tourné, ou app ouverte en paysage : iOS place la page à la nouvelle largeur mais ne dessine que ce que
 /// montrait l'ancienne. Retirer un point à la vue web puis le lui rendre l'oblige à tout redessiner.
 fn redraw_on_resize(window: &WebviewWindow) {
-    if dev("MA_PAIE_SANS_REDESSIN").is_some() {
-        return; // réservé aux tests en simulateur : montre le défaut
-    }
     let (w, last) = (window.clone(), Mutex::new(None));
     window.on_window_event(move |event| {
         let WindowEvent::Resized(size) = event else { return };
