@@ -82,8 +82,8 @@ try {
 
   // 4. Les quatre onglets, page défilée comprise, puis le mode sombre.
   st.mode = "ok";
-  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => maPaieTab("feries"), 11000); setTimeout(() => maPaieTab("reglages"), 18000);`));
-  await wait(7000); shot("6-paie"); await wait(8000); shot("7-feries"); await wait(7000); shot("8-reglages");
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => maPaieTab("feries"), 9000); setTimeout(() => maPaieTab("reglages"), 20000);`));
+  await wait(7000); shot("6-paie"); await wait(10000); shot("7-feries"); await wait(12000); shot("8-reglages");
   simctl(["ui", "booted", "appearance", "dark"]); await wait(2500); shot("9-sombre"); simctl(["ui", "booted", "appearance", "light"]);
 
   // 5. Appui sur « Planning » transmis par la barre d'iOS elle-même.
@@ -106,7 +106,7 @@ try {
   const settings = JSON.parse(readFileSync(file("reglages.json"))); try { simctl(["terminate", "booted", ID]); } catch { /* fermée */ }
   writeFileSync(file("reglages.json"), JSON.stringify({ ...settings, hidden: false }));
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { const real = setTimeout; window.setTimeout = (f, ms) => real(f, ms > 200 && ms < 1500 ? 60000 : ms); document.querySelector("#eye").click(); for (const a of document.getAnimations()) { a.pause(); a.currentTime = 260; } }, 2500);`));
-  await wait(6000); shot("14-vers-points");
+  await wait(10000); shot("14-vers-points");
 
   // 9. iPad : ouvert en portrait puis tourné, ouvert en paysage, et chaque onglet.
   simctl(["shutdown", phone.udid]); start(tablet); data = simctl(["get_app_container", "booted", ID, "data"]).trim();
@@ -114,8 +114,8 @@ try {
   launch(SIGN_IN); await until(() => syncedAt() > 0, "roster sur iPad", 150000); await wait(2500); shot("20-ipad-portrait");
   await rotate("Rotate Left"); await wait(4000); shot("21-ipad-tourne");
   launch(); await wait(8000); shot("22-ipad-paysage");
-  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 2500); setTimeout(() => maPaieTab("reglages"), 9000);`));
-  await wait(8000); shot("23-ipad-feries"); await wait(6000); shot("24-ipad-reglages");
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 1500); setTimeout(() => maPaieTab("reglages"), 10500);`));
+  await wait(9000); shot("23-ipad-feries"); await wait(8000); shot("24-ipad-reglages");
   // Le même iPad sans la correction, pour savoir si le défaut est bien celui-là.
   web.env.MA_PAIE_SANS_REDESSIN = "1"; launch(); await wait(8000); shot("25-ipad-sans-paysage");
   await rotate("Rotate Right"); await wait(3000); launch(); await wait(8000); await rotate("Rotate Left"); await wait(4000); shot("26-ipad-sans-tourne");
