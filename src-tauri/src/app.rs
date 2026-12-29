@@ -43,6 +43,8 @@ pub(crate) fn dev(name: &str) -> Option<String> {
 fn urls() -> Urls {
     match (dev("MA_PAIE_ROSTER"), dev("MA_PAIE_LOGIN")) {
         (Some(r), Some(l)) => Urls { roster: r.parse().expect("MA_PAIE_ROSTER"), login: l.parse().expect("MA_PAIE_LOGIN") },
+        // iOS peut rouvrir seul l'app de test, sans ses réglages : elle ne doit jamais joindre le vrai portail.
+        _ if cfg!(all(debug_assertions, target_os = "ios")) => Urls { roster: "http://127.0.0.1:9/roster".parse().unwrap(), login: "http://127.0.0.1:9/".parse().unwrap() },
         _ => Urls::production(),
     }
 }

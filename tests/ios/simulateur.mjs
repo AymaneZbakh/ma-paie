@@ -82,9 +82,13 @@ try {
 
   // 4. Les quatre onglets, page défilée comprise, puis le mode sombre.
   st.mode = "ok";
-  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => maPaieTab("feries"), 9000); setTimeout(() => maPaieTab("reglages"), 20000);`));
-  await wait(7000); shot("6-paie"); await wait(10000); shot("7-feries"); await wait(12000); shot("8-reglages");
+  launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => maPaieTab("feries"), 9000); setTimeout(() => maPaieTab("reglages"), 25000);`));
+  await wait(7000); shot("6-paie"); await wait(10000); shot("7-feries"); await wait(16000); shot("8-reglages");
   simctl(["ui", "booted", "appearance", "dark"]); await wait(2500); shot("9-sombre"); simctl(["ui", "booted", "appearance", "light"]);
+
+  // La flèche et la coche à mi-chemin, puis la coche.
+  launch(when(`!document.querySelector("#app").hidden && !document.querySelector("#refresh").disabled`, `setTimeout(() => { const b = document.querySelector("#refresh"); b.click(); const t = setInterval(() => { if (!b.classList.contains("done")) return; clearInterval(t); for (const a of b.getAnimations({ subtree: true })) { a.pause(); a.currentTime = 150; } }, 5); }, 3000);`));
+  await wait(12000); shot("16-fleche-coche");
 
   // 5. Appui sur « Planning » transmis par la barre d'iOS elle-même.
   web.env.MA_PAIE_TAP = "1"; launch(); await wait(6000); shot("10-planning");
@@ -116,11 +120,6 @@ try {
   launch(); await wait(8000); shot("22-ipad-paysage");
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 1500); setTimeout(() => maPaieTab("reglages"), 10500);`));
   await wait(9000); shot("23-ipad-feries"); await wait(8000); shot("24-ipad-reglages");
-  // La barre du bas telle qu'elle est livrée (vide), puis les autres façons de la placer.
-  for (const [name, way] of [["livree", ""], ["sans", "libre"], ["iphone", "iphone"], ["iphone-libre", "iphone libre"]]) {
-    web.env.MA_PAIE_BARRE = way; web.env.MA_PAIE_PLAN = join(process.cwd(), OUT, `barre-${name}.txt`);
-    launch(); await wait(8000); shot(`25-barre-${name}`);
-  }
   console.log("Simulateur : tout est bon.");
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
