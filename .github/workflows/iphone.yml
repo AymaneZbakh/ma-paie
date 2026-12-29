@@ -1,4 +1,4 @@
-# Construit l'app iPhone. Lancé à la main seulement : le temps de Mac gratuit est compté.
+# Construit l'app iPhone. Lancé à la main seulement, sur deux sortes de Mac : GitHub en manque souvent, le premier fini suffit.
 name: iPhone
 on: workflow_dispatch
 permissions:
@@ -8,9 +8,16 @@ concurrency:
   cancel-in-progress: true
 jobs:
   iphone:
-    runs-on: macos-26
-    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: macos-26, xcode: /Applications/Xcode.app, cache: ios, branche: sortie }
+          - { mac: macos-15, xcode: /Applications/Xcode_26.3.app, cache: ios15, branche: sortie-15 }
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
     env:
+      DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v5
@@ -19,7 +26,7 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: ios-${{ hashFiles('src-tauri/Cargo.lock') }}
+          key: ${{ matrix.cache }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - name: Outils
         run: |
           npm ci --ignore-scripts
@@ -68,7 +75,7 @@ jobs:
         if: always()
         run: |
           mkdir -p envoi && cp sortie/*.ipa captures/*.png captures/*.txt envoi/ 2>/dev/null || true
-          cd envoi && git init -q -b sortie && git config user.name "Ma Paie" && git config user.email "ma-paie@users.noreply.github.com"
+          cd envoi && git init -q -b ${{ matrix.branche }} && git config user.name "Ma Paie" && git config user.email "ma-paie@users.noreply.github.com"
           echo "${{ github.run_id }} ${{ job.status }}" > resultat.txt
           git add -A && git commit -qm "Construction ${{ github.run_number }}"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" sortie
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ${{ matrix.branche }}
