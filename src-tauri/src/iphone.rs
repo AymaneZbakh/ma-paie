@@ -136,6 +136,43 @@ pub async fn assisted(app: &AppHandle, core: &Core, portal: &Portal, _: Option<&
     failure("needs-user")
 }
 
+struct Cookie {
+    name: String,
+    value: String,
+    domain: String,
+    path: String,
+}
+
+/// Cookies de la vue web. Ne pas utiliser `cookies()` de Tauri : il attend la réponse en faisant tourner la boucle
+/// d'événements dans elle-même, et l'app se ferme si iOS met plus de quelques millisecondes à répondre.
+async fn cookies(w: &WebviewWindow) -> Vec<Cookie> {
+    use objc2::{msg_send, rc::Retained, runtime::AnyObject};
+    use objc2_foundation::{NSArray, NSHTTPCookie};
+    let (tx, rx) = tokio::sync::oneshot::channel();
+    let asked = w.with_webview(move |w| {
+        // Tauri donne ici sa vue web, vivante pendant l'appel.
+        let Some(view) = (unsafe { w.inner().cast::<AnyObject>().as_ref() }) else { return };
+        let tx = std::cell::Cell::new(Some(tx));
+        let answer = block2::RcBlock::new(move |all: std::ptr::NonNull<NSArray<NSHTTPCookie>>| {
+            let all = unsafe { all.as_ref() }.to_vec();
+            let all = all.iter().map(|c| Cookie { name: c.name().to_string(), value: c.value().to_string(), domain: c.domain().to_string(), path: c.path().to_string() }).collect();
+            if let Some(tx) = tx.take() {
+                let _ = tx.send(all);
+            }
+        });
+        unsafe {
+            let config: Retained<AnyObject> = msg_send![view, configuration];
+            let data: Retained<AnyObject> = msg_send![&*config, websiteDataStore];
+            let store: Retained<AnyObject> = msg_send![&*data, httpCookieStore];
+            let _: () = msg_send![&*store, getAllCookies: &*answer];
+        }
+    });
+    if asked.is_err() {
+        return Vec::new();
+    }
+    tokio::time::timeout(Duration::from_secs(10), rx).await.ok().and_then(Result::ok).unwrap_or_default()
+}
+
 fn loaded(w: WebviewWindow, url: Url) {
     if is_app(&url) {
         // Réservé aux tests en simulateur : actions rejouées dans l'interface.
@@ -164,11 +201,8 @@ fn loaded(w: WebviewWindow, url: Url) {
     drop(signing_in);
     let w = w.clone();
     tauri::async_runtime::spawn(async move {
-        // `cookies_for_url` ignore ici les cookies posés pour le domaine parent : le tri est fait par l'app.
-        let reader = w.clone();
-        let cookies = tauri::async_runtime::spawn_blocking(move || reader.cookies()).await;
-        for c in cookies.ok().and_then(Result::ok).unwrap_or_default().iter().filter(|c| portal.urls.takes_cookie(c.domain(), c.path())) {
-            portal.add_cookie(c.name(), c.value());
+        for c in cookies(&w).await.iter().filter(|c| portal.urls.takes_cookie(Some(&c.domain), Some(&c.path))) {
+            portal.add_cookie(&c.name, &c.value);
         }
         if matches!(portal.try_roster().await, Ok(Some(_))) {
             go_home(w.app_handle());

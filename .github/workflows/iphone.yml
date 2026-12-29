@@ -13,13 +13,17 @@ jobs:
       matrix:
         include:
           - { mac: macos-26, xcode: /Applications/Xcode.app, cache: ios, branche: sortie }
-          - { mac: macos-15, xcode: /Applications/Xcode_26.3.app, cache: ios15, branche: sortie-15 }
+          - { mac: macos-15, xcode: /Applications/Xcode_26.3.app, cache: ios15, branche: sortie-15, avant: 7e152de }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - if: ${{ matrix.avant }}
+        run: git checkout ${{ matrix.avant }} -- src-tauri/src/iphone.rs
       - uses: actions/cache@v4
         with:
           path: |

@@ -1,8 +1,9 @@
 // Sur le Mac de GitHub : installe l'app de test dans un simulateur d'iPhone, la relie au faux portail et vérifie
 // la connexion, la mémoire du compte et l'étape supplémentaire de RAM. Usage : node simulateur.mjs "Ma Paie.app"
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { cpus, homedir } from "node:os";
 import { join } from "node:path";
 import { fakePortal } from "../e2e/fake-portal.js";
 import { makeRoster } from "../fixtures/roster.js";
@@ -80,6 +81,17 @@ try {
   await until(() => st.attempts.length >= 5, "page de RAM"); await wait(1500); shot("4-code");
   await until(() => syncedAt() > last, "roster après le code"); await wait(1500); shot("5-retour");
 
+  // 3 bis. Même étape, répétée sur un Mac chargé : iOS répond alors lentement, ce qui fermait l'app jusqu'à la 1.9.4.
+  const load = cpus().flatMap(() => [0, 1]).map(() => spawn("yes", { stdio: "ignore" }));
+  try {
+    for (let i = 1; i <= 6; i++) {
+      last = syncedAt(); st.sessions.clear(); st.auto = 1500;
+      launch(when(`!document.querySelector("#banner").hidden && !document.querySelector("#banner-action").hidden`, `document.querySelector("#banner-action").click();`));
+      await until(() => syncedAt() > last, `roster après le code, essai ${i} sur Mac chargé`, 120000); console.log(`Mac chargé, essai ${i} : roster reçu`);
+    }
+  } finally { for (const p of load) p.kill(); }
+  st.auto = 5000;
+
   // 4. Les quatre onglets, page défilée comprise, puis le mode sombre.
   st.mode = "ok";
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => { document.querySelector("#scroll").scrollTop = 110; }, 2500); setTimeout(() => maPaieTab("feries"), 9000); setTimeout(() => maPaieTab("reglages"), 25000);`));
@@ -124,5 +136,10 @@ try {
 } catch (e) {
   console.log("Demandes reçues :", st.attempts.map(([u]) => u), "roster :", st.hits, "agenda :", st.checks.length);
   try { console.log(simctl(["spawn", "booted", "log", "show", "--last", "3m", "--style", "compact", "--predicate", 'process == "Ma Paie" OR process BEGINSWITH "com.apple.WebKit"']).split("\n").filter((l) => /error|fault|panic|denied|keychain|SecItem/i.test(l)).slice(-60).join("\n")); } catch { /* journal indisponible */ }
+  try {
+    await wait(5000); const dir = join(homedir(), "Library/Logs/DiagnosticReports"), all = readdirSync(dir).filter((f) => /^Ma Paie|^ma-paie/i.test(f));
+    console.log("Rapports de plantage :", all.length);
+    for (const f of all.slice(-1)) writeFileSync(join(OUT, "plantage.txt"), readFileSync(join(dir, f)));
+  } catch (x) { console.log("Rapports illisibles :", x.message); }
   throw e;
 } finally { web.close(); }

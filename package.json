@@ -1,7 +1,7 @@
 {
   "name": "ma-paie",
   "productName": "Ma Paie",
-  "version": "1.9.4",
+  "version": "1.9.5",
   "description": "Calcul du salaire net à partir du roster équipage",
   "author": "Ma Paie",
   "private": true,
