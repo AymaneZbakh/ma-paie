@@ -194,6 +194,13 @@ function ago(at) {
 
 // iPhone : une coche remplace un instant la flèche quand l'actualisation a abouti. Un échec s'explique dans le bandeau.
 let doneTimer = 0;
+/** La flèche ralentit et termine son tour, au lieu de s'arrêter net là où elle en est. */
+function endTurn() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const turn = $("refresh").querySelector(".turn"), { a, b } = new DOMMatrix(getComputedStyle(turn).transform);
+  const from = (Math.atan2(b, a) * 180 / Math.PI + 360) % 360, to = from < 315 ? 360 : 720;
+  turn.animate([{ transform: `rotate(${from}deg)` }, { transform: `rotate(${to}deg)` }], { duration: (to - from) * 4.2, easing: "cubic-bezier(.33, .5, .6, 1)" }); // part à la vitesse du tour en cours
+}
 function showDone(done) {
   clearTimeout(doneTimer);
   $("refresh").classList.toggle("done", done && phone);
@@ -202,6 +209,7 @@ function showDone(done) {
 
 function renderWhen() {
   const at = view.syncedAt;
+  if (phone && !busy && $("refresh").classList.contains("busy")) endTurn();
   $("refresh").classList.toggle("busy", busy);
   $("refresh").disabled = busy;
   $("refresh").querySelector("span").textContent = busy ? "Actualisation" : "Actualiser";

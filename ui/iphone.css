@@ -46,10 +46,13 @@
 .phone:is([data-tab=feries], [data-tab=reglages]) body::after { height: calc(var(--safe-top) + 12px); }
 
 /* Actualiser : la flèche tourne, devient un instant une coche verte, puis revient. */
-.phone #refresh .turn { animation: fade .2s; }
-.phone #refresh.done .turn { display: none; }
-.phone #refresh.done .check { display: inline; stroke: light-dark(#1d7d46, #5cc489); stroke-width: 2.1; stroke-dasharray: 1; animation: check .35s ease-out both; }
-@keyframes check { from { stroke-dashoffset: 1; } }
+/* La flèche finit son tour en s'effaçant (app.js) pendant que la coche se dessine ; puis l'inverse. */
+.phone #refresh.busy svg { animation: none; } .phone #refresh.busy .turn { animation: spin 1s linear infinite; }
+.phone #refresh :is(.turn, .check) { display: inline; transform-box: view-box; transform-origin: center; }
+.phone #refresh .turn { transition: opacity .3s ease .04s, scale .5s var(--spring) .04s, rotate .5s ease-out .04s; }
+.phone #refresh.done .turn { opacity: 0; scale: .45; rotate: -90deg; transition: opacity .32s ease-in-out, scale .34s ease-in, rotate 0s .34s; } /* repart de là, vers l'avant */
+.phone #refresh .check { stroke: light-dark(#1d7d46, #5cc489); stroke-width: 2.1; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; scale: .6; transition: opacity .26s ease-in-out, scale .3s ease-in, stroke-dashoffset .3s ease-in; }
+.phone #refresh.done .check { stroke-dashoffset: 0; opacity: 1; scale: 1; transition: opacity .2s ease .06s, scale .5s var(--spring) .06s, stroke-dashoffset .42s cubic-bezier(.3, .7, .2, 1) .06s; }
 
 /* Onglets : Paie et Planning se partagent la page, Fériés et Réglages la couvrent. La barre du bas est celle d'iOS. */
 .phone .scroll { padding-top: calc(var(--bar) + 12px); scroll-padding-bottom: var(--tabs); }
