@@ -17,7 +17,6 @@ jobs:
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     env:
-      DEVELOPER_DIR: ${{ matrix.xcode }}/Contents/Developer
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
     steps:
       - uses: actions/checkout@v5
@@ -28,7 +27,9 @@ jobs:
             target
           key: ${{ matrix.cache }}-${{ hashFiles('src-tauri/Cargo.lock') }}
       - name: Outils
+        # Tauri ne transmet pas DEVELOPER_DIR à Xcode : on choisit la version pour tout le Mac.
         run: |
+          sudo xcode-select -s "${{ matrix.xcode }}/Contents/Developer"; xcodebuild -version
           npm ci --ignore-scripts
           rustup target add aarch64-apple-ios aarch64-apple-ios-sim
           rustup component add llvm-tools
@@ -68,6 +69,9 @@ jobs:
           mkdir -p sortie/Payload
           app=$(find src-tauri/gen/apple/build -name "*.app" -path "*.xcarchive/*" | head -1)
           test -n "$app" || { find src-tauri/gen/apple/build -maxdepth 5; exit 1; }
+          # Construite avec un iOS plus ancien que 26, l'app perdrait la barre en verre.
+          sdk=$(plutil -extract DTSDKName raw "$app/Info.plist"); echo "Outils : $sdk"
+          case "$sdk" in iphoneos2[6-9]*) ;; *) echo "Outils trop anciens"; exit 1;; esac
           cp -R "$app" sortie/Payload/
           version=$(node -p "require('./package.json').version")
           (cd sortie && zip -qry "Ma-Paie_${version}.ipa" Payload && rm -r Payload && ls -la)

@@ -72,7 +72,7 @@ try {
   let last = syncedAt(); st.sessions.clear();
   launch(when(`!document.querySelector("#app").hidden`, `setTimeout(() => maPaieTab("feries"), 2500);`));
   await until(() => syncedAt() > last, "roster à la réouverture"); assert.equal(st.attempts.length, 2);
-  await wait(4500); shot("3-feries"); assert.equal(st.checks.length, 1);
+  await until(() => st.checks.length > 0, "jours fériés à l'écran", 90000); await wait(3000); shot("3-feries"); assert.equal(st.checks.length, 1);
 
   // 3. RAM demande un code : sa page s'ouvre dans l'app, puis l'interface revient avec le roster.
   last = syncedAt(); st.sessions.clear(); st.mode = "code"; st.auto = 5000;
